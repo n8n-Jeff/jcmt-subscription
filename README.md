@@ -16,7 +16,7 @@ Multi-tenant lending ops SaaS rebuilt from the local JCMT backup formulas, with 
 ## Stack
 
 - Next.js 15 (App Router) + TypeScript + Tailwind
-- Prisma + **SQLite locally** (`file:./dev.db`) — swap `DATABASE_URL` to Postgres for production
+- Prisma + **PostgreSQL** (Prisma Postgres / Neon / Supabase)
 - Cookie sessions + bcrypt passwords
 
 ## Quick start
