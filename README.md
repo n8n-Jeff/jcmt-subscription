@@ -1,36 +1,58 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# JCMT Subscription (v1)
 
-## Getting Started
+Multi-tenant lending ops SaaS rebuilt from the local JCMT backup formulas, with a new UI.
 
-First, run the development server:
+## Scope (v1)
+
+- Multi-tenant orgs, memberships, roles (`ADMIN`, `CEO`, `CFO`, `COO` read-only, `EMPLOYEE`, platform `SUPER_ADMIN`)
+- Centralized loan formulas + Vitest coverage
+- Clients CRUD, Loans CRUD, Daily collection sheet (save updates loan totals only)
+- Thin top-bar navigation (no full sidebar)
+- GCash billing with manual admin confirmation
+- Lightweight KPIs page
+
+**Deferred:** Accounting / GL, Bank, full sidebar, messenger/AI, liquidation suite
+
+## Stack
+
+- Next.js 15 (App Router) + TypeScript + Tailwind
+- Prisma + **SQLite locally** (`file:./dev.db`) — swap `DATABASE_URL` to Postgres for production
+- Cookie sessions + bcrypt passwords
+
+## Quick start
 
 ```bash
+cd /Users/jephunneepe/Downloads/jcmt-subscription
+npm install
+npm run db:setup
+npm run test
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000/login
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Seed logins
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Role | Email | Password |
+|------|-------|----------|
+| Tenant admin | `admin@demo-lending.local` | `admin123` |
+| Platform owner | `owner@jcmt-subscription.local` | `admin123` |
 
-## Learn More
+## Formula notes
 
-To learn more about Next.js, take a look at the following resources:
+Ported from `jcmt-backup-20261211`:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- `dueDayDiff` — calendar day gap (YMD / Asia/Manila today)
+- `getLoanStatus` — CANCELLED / FULLY PAID / DUE TODAY / FOR DUE / ACTIVE / PAST DUE / OVER DUE
+- `interestAmount = principal × term × rate`
+- `totalReceivable = principal + interest + additionalInterest`
+- `dailyPayment = totalReceivable / (term × 30)`
+- `balance = receivable − payments + shortOver`
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Env
 
-## Deploy on Vercel
+See `.env.example`:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `DATABASE_URL`
+- `SESSION_SECRET`
+- `GCASH_NUMBER` / `GCASH_NAME`

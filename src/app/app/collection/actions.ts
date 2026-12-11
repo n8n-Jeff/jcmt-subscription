@@ -1,0 +1,102 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { isReadOnly, requireOrgUser } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { getOrgBillingGate } from "@/lib/billing";
+import { computeLoanFigures } from "@/domain/lending";
+
+export async function saveCollectionSheetAction(formData: FormData) {
+  const user = await requireOrgUser();
+  if (isReadOnly(user)) {
+    return { ok: false as const, error: "COO is read-only" };
+  }
+
+  const gate = await getOrgBillingGate(user.organizationId);
+  if (!gate.canWrite) {
+    return { ok: false as const, error: "Subscription locked — pay via GCash billing first" };
+  }
+
+  const sheetDate = String(formData.get("sheetDate") || "");
+  const areaId = String(formData.get("areaId") || "");
+  if (!sheetDate || !areaId) {
+    return { ok: false as const, error: "Sheet date and area are required" };
+  }
+
+  const loanIds = formData.getAll("loanId").map(String);
+  let saved = 0;
+
+  for (const loanId of loanIds) {
+    const amount = Number(formData.get(`amount_${loanId}`) || 0);
+    const shortOver = Number(formData.get(`shortOver_${loanId}`) || 0);
+    if (!amount && !shortOver) continue;
+
+    const loan = await prisma.loan.findFirst({
+      where: { id: loanId, organizationId: user.organizationId },
+    });
+    if (!loan) continue;
+
+    const existing = await prisma.dailyCollection.findFirst({
+      where: {
+        organizationId: user.organizationId,
+        loanId,
+        collectionDate: new Date(sheetDate),
+      },
+    });
+
+    if (existing) {
+      await prisma.dailyCollection.update({
+        where: { id: existing.id },
+        data: { amount, shortOver, areaId },
+      });
+    } else {
+      await prisma.dailyCollection.create({
+        data: {
+          organizationId: user.organizationId,
+          loanId,
+          areaId,
+          collectionDate: new Date(sheetDate),
+          amount,
+          shortOver,
+        },
+      });
+    }
+
+    // Recompute loan totals from all collections (no GL postings in v1)
+    const sums = await prisma.dailyCollection.aggregate({
+      where: { loanId, organizationId: user.organizationId },
+      _sum: { amount: true, shortOver: true },
+    });
+    const totalPayment = sums._sum.amount ?? 0;
+    const totalShort = sums._sum.shortOver ?? 0;
+    const figs = computeLoanFigures({
+      principal: loan.principal,
+      termMonths: loan.termMonths,
+      interestRate: loan.interestRate,
+      additionalInterest: loan.additionalInterest,
+      totalPayment,
+      shortOver: totalShort,
+      priorSystemFullyPaid: loan.priorSystemFullyPaid,
+      dueDate: loan.dueDate,
+      referenceDate: sheetDate,
+    });
+
+    await prisma.loan.update({
+      where: { id: loan.id },
+      data: {
+        totalPayment,
+        shortOver: totalShort,
+        balance: figs.balance,
+        totalReceivable: figs.totalReceivable,
+        dailyPayment: figs.dailyPayment,
+        interestAmount: figs.interestAmount,
+        statusStored: figs.status.toLowerCase(),
+      },
+    });
+    saved += 1;
+  }
+
+  revalidatePath("/app/collection");
+  revalidatePath("/app/loans");
+  return { ok: true as const, saved };
+}

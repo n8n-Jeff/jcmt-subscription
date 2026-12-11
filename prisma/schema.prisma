@@ -1,0 +1,270 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  ADMIN
+  CEO
+  CFO
+  COO
+  EMPLOYEE
+}
+
+enum PlanCode {
+  STARTER
+  GROWTH
+}
+
+enum SubscriptionStatus {
+  TRIAL
+  ACTIVE
+  PAST_DUE
+  SUSPENDED
+  CANCELLED
+}
+
+enum InvoiceKind {
+  SETUP_FEE
+  MONTHLY
+}
+
+enum InvoiceStatus {
+  DUE
+  SUBMITTED
+  PAID
+  CANCELLED
+}
+
+model Organization {
+  id             String   @id @default(cuid())
+  name           String
+  slug           String   @unique
+  setupComplete  Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  memberships   Membership[]
+  subscription  Subscription?
+  invoices      Invoice[]
+  areas         Area[]
+  clients       Client[]
+  collectors    Collector[]
+  loans         Loan[]
+  collections   DailyCollection[]
+  assignments   CollectorAssignment[]
+  cashEntries   CashEntry[]
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  role         UserRole @default(EMPLOYEE)
+  isSuperAdmin Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  memberships Membership[]
+  sessions    Session[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Membership {
+  id             String   @id @default(cuid())
+  organizationId String
+  userId         String
+  role           UserRole @default(ADMIN)
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+}
+
+model Plan {
+  id              String   @id @default(cuid())
+  code            PlanCode @unique
+  name            String
+  monthlyPricePhp Float
+  setupFeePhp     Float
+  maxAreas        Int
+  maxUsers        Int
+  subscriptions   Subscription[]
+}
+
+model Subscription {
+  id             String             @id @default(cuid())
+  organizationId String             @unique
+  planId         String
+  status         SubscriptionStatus @default(TRIAL)
+  currentPeriodStart DateTime?
+  currentPeriodEnd   DateTime?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  plan         Plan         @relation(fields: [planId], references: [id])
+}
+
+model Invoice {
+  id               String        @id @default(cuid())
+  organizationId   String
+  kind             InvoiceKind
+  status           InvoiceStatus @default(DUE)
+  amountPhp        Float
+  description      String
+  gcashReference   String?
+  submittedAt      DateTime?
+  paidAt           DateTime?
+  paidByUserId     String?
+  periodStart      DateTime?
+  periodEnd        DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+model Area {
+  id             String @id @default(cuid())
+  organizationId String
+  name           String
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  clients      Client[]
+  collectors   Collector[]
+  loans        Loan[]
+  collections  DailyCollection[]
+  assignments  CollectorAssignment[]
+  cashEntries  CashEntry[]
+
+  @@unique([organizationId, name])
+}
+
+model Client {
+  id             String   @id @default(cuid())
+  organizationId String
+  areaId         String?
+  name           String
+  address        String?
+  contactNumber  String?
+  notes          String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  area         Area?        @relation(fields: [areaId], references: [id])
+  loans        Loan[]
+}
+
+model Collector {
+  id             String  @id @default(cuid())
+  organizationId String
+  areaId         String?
+  name           String
+  active         Boolean @default(true)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  area         Area?        @relation(fields: [areaId], references: [id])
+  assignments  CollectorAssignment[]
+
+  @@unique([organizationId, name])
+}
+
+model CollectorAssignment {
+  id             String   @id @default(cuid())
+  organizationId String
+  areaId         String
+  collectorId    String
+  assignmentDate DateTime
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  area         Area         @relation(fields: [areaId], references: [id])
+  collector    Collector    @relation(fields: [collectorId], references: [id])
+
+  @@unique([organizationId, areaId, assignmentDate])
+}
+
+model Loan {
+  id                   String   @id @default(cuid())
+  organizationId       String
+  clientId             String
+  areaId               String?
+  jcmtNo               String
+  statusStored         String   @default("active")
+  loanDate             DateTime
+  dueDate              DateTime
+  principal            Float
+  interestRate         Float
+  termMonths           Int      @default(2)
+  interestAmount       Float    @default(0)
+  additionalInterest   Float    @default(0)
+  totalReceivable      Float    @default(0)
+  dailyPayment         Float    @default(0)
+  totalPayment         Float    @default(0)
+  shortOver            Float    @default(0)
+  balance              Float    @default(0)
+  priorSystemFullyPaid Boolean  @default(false)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  client       Client            @relation(fields: [clientId], references: [id])
+  area         Area?             @relation(fields: [areaId], references: [id])
+  collections  DailyCollection[]
+
+  @@unique([organizationId, jcmtNo])
+  @@index([organizationId, dueDate])
+}
+
+model DailyCollection {
+  id             String   @id @default(cuid())
+  organizationId String
+  loanId         String
+  areaId         String?
+  collectorId    String?
+  collectionDate DateTime
+  amount         Float
+  shortOver      Float    @default(0)
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  loan         Loan         @relation(fields: [loanId], references: [id], onDelete: Cascade)
+  area         Area?        @relation(fields: [areaId], references: [id])
+
+  @@index([organizationId, collectionDate])
+  @@index([loanId, collectionDate])
+}
+
+/// Simple cash register lines (v1 — not Bank/Accounting GL)
+model CashEntry {
+  id             String   @id @default(cuid())
+  organizationId String
+  areaId         String?
+  entryDate      DateTime
+  kind           String   // IN | OUT
+  description    String
+  amount         Float
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  area         Area?        @relation(fields: [areaId], references: [id])
+
+  @@index([organizationId, entryDate])
+}

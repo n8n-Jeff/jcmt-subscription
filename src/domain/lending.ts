@@ -1,0 +1,238 @@
+/**
+ * Centralized JCMT lending formulas (ported from jcmt-backup-20261211).
+ * Timezone for calendar status: Asia/Manila (date-only, no clock time).
+ */
+
+export type LoanStatusLabel =
+  | ""
+  | "CANCELLED"
+  | "FULLY PAID"
+  | "DUE TODAY"
+  | "FOR DUE"
+  | "ACTIVE"
+  | "PAST DUE"
+  | "OVER DUE";
+
+/** Normalize interest rate: "12%" or 12 => 0.12; 0.12 stays 0.12 */
+export function normalizeInterestRate(rate: number | string): number {
+  if (typeof rate === "string") {
+    const trimmed = rate.trim();
+    if (trimmed.includes("%")) {
+      return parseFloat(trimmed.replace("%", "")) / 100;
+    }
+    const n = parseFloat(trimmed);
+    if (Number.isNaN(n)) return 0;
+    return n > 1 ? n / 100 : n;
+  }
+  if (Number.isNaN(rate)) return 0;
+  return rate > 1 ? rate / 100 : rate;
+}
+
+/** interestAmount = principal × termMonths × rate */
+export function interestAmount(
+  principal: number,
+  termMonths: number,
+  interestRate: number | string
+): number {
+  return principal * termMonths * normalizeInterestRate(interestRate);
+}
+
+/** totalReceivable = principal + interestAmount + additionalInterest */
+export function totalReceivable(
+  principal: number,
+  termMonths: number,
+  interestRate: number | string,
+  additionalInterest = 0
+): number {
+  return (
+    principal +
+    interestAmount(principal, termMonths, interestRate) +
+    additionalInterest
+  );
+}
+
+/** dailyPayment = totalReceivable / (termMonths × 30) */
+export function dailyPayment(
+  principal: number,
+  termMonths: number,
+  interestRate: number | string,
+  additionalInterest = 0
+): number {
+  const receivable = totalReceivable(
+    principal,
+    termMonths,
+    interestRate,
+    additionalInterest
+  );
+  const days = termMonths * 30;
+  return days > 0 ? receivable / days : 0;
+}
+
+/**
+ * balance = totalReceivable − totalPayment + shortOver
+ * (when totalPayment is 0, balance equals receivable)
+ */
+export function loanBalance(
+  receivable: number,
+  totalPayment: number,
+  shortOver = 0
+): number {
+  if (totalPayment === 0) return receivable;
+  return receivable - totalPayment + shortOver;
+}
+
+/** YYYY-MM-DD only */
+export function toYmd(input: string | Date): string {
+  if (typeof input === "string") {
+    return input.slice(0, 10);
+  }
+  const y = input.getUTCFullYear();
+  const m = String(input.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(input.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+/**
+ * Calendar-day difference: due − reference.
+ * Positive = due in the future, 0 = due on reference day, negative = already past.
+ * Matches jcm_due_day_diff (Asia/Manila date-only semantics via YMD strings).
+ */
+export function dueDayDiff(
+  dueDate: string | Date | null | undefined,
+  referenceDate?: string | Date | null
+): number {
+  if (dueDate === null || dueDate === undefined || dueDate === "" || dueDate === "0000-00-00") {
+    return 0;
+  }
+  const dueYmd = toYmd(dueDate);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dueYmd)) return 0;
+
+  let refYmd: string;
+  if (referenceDate === null || referenceDate === undefined || referenceDate === "") {
+    refYmd = manilaTodayYmd();
+  } else {
+    refYmd = toYmd(referenceDate);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(refYmd)) {
+      refYmd = manilaTodayYmd();
+    }
+  }
+
+  const dueMs = Date.UTC(
+    Number(dueYmd.slice(0, 4)),
+    Number(dueYmd.slice(5, 7)) - 1,
+    Number(dueYmd.slice(8, 10))
+  );
+  const refMs = Date.UTC(
+    Number(refYmd.slice(0, 4)),
+    Number(refYmd.slice(5, 7)) - 1,
+    Number(refYmd.slice(8, 10))
+  );
+  return Math.round((dueMs - refMs) / 86400000);
+}
+
+export function manilaTodayYmd(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Manila",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
+/**
+ * Port of getLoanStatus from loan_client.php / daily_collection_sheet.php
+ */
+export function getLoanStatus(
+  balance: number | string | null | undefined,
+  dueDiff: number,
+  totalPayment: number,
+  totalReceivable = 0,
+  priorSystemFullyPaid: number | boolean = 0
+): LoanStatusLabel {
+  if (balance === "" || balance === null || balance === undefined) {
+    return "";
+  }
+  const bal = typeof balance === "string" ? parseFloat(balance) : balance;
+  const prior = priorSystemFullyPaid === true || priorSystemFullyPaid === 1;
+
+  if (bal === 0 && totalPayment === 0 && totalReceivable === 0) {
+    return "CANCELLED";
+  }
+  if (bal === 0 || prior) {
+    return "FULLY PAID";
+  }
+  if (dueDiff === 0) {
+    return "DUE TODAY";
+  }
+  if (dueDiff > 0 && dueDiff <= 5) {
+    return "FOR DUE";
+  }
+  if (dueDiff > 5) {
+    return "ACTIVE";
+  }
+  if (dueDiff < 0 && dueDiff > -30) {
+    return "PAST DUE";
+  }
+  if (dueDiff <= -30) {
+    return "OVER DUE";
+  }
+  return "";
+}
+
+export function computeLoanFigures(input: {
+  principal: number;
+  termMonths: number;
+  interestRate: number | string;
+  additionalInterest?: number;
+  totalPayment?: number;
+  shortOver?: number;
+  priorSystemFullyPaid?: boolean;
+  dueDate: string | Date;
+  referenceDate?: string | Date;
+}) {
+  const additionalInterest = input.additionalInterest ?? 0;
+  const interest = interestAmount(
+    input.principal,
+    input.termMonths,
+    input.interestRate
+  );
+  const receivable = totalReceivable(
+    input.principal,
+    input.termMonths,
+    input.interestRate,
+    additionalInterest
+  );
+  const daily = dailyPayment(
+    input.principal,
+    input.termMonths,
+    input.interestRate,
+    additionalInterest
+  );
+  let totalPayment = input.totalPayment ?? 0;
+  let balance = loanBalance(receivable, totalPayment, input.shortOver ?? 0);
+  if (input.priorSystemFullyPaid) {
+    balance = 0;
+    totalPayment = receivable;
+  }
+  const diff = dueDayDiff(input.dueDate, input.referenceDate);
+  const status = getLoanStatus(
+    balance,
+    diff,
+    totalPayment,
+    receivable,
+    input.priorSystemFullyPaid ? 1 : 0
+  );
+  return {
+    interestAmount: interest,
+    totalReceivable: receivable,
+    dailyPayment: daily,
+    balance,
+    totalPayment,
+    dueDiff: diff,
+    status,
+  };
+}
+
+export function statusCssKey(status: string): string {
+  return status.toLowerCase().replace(/\s+/g, "-");
+}
