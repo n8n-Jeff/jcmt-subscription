@@ -9,6 +9,7 @@ export default async function LoginPage({
   const user = await getSessionUser();
   if (user) redirect(user.isSuperAdmin ? "/admin" : "/app");
   const params = await searchParams;
+  const showDemoHints = process.env.SHOW_DEMO_LOGIN === "1";
 
   return (
     <div className="login-page">
@@ -16,7 +17,7 @@ export default async function LoginPage({
         <div className="hero-mark">JCMT Subscription</div>
         <h1>Sign in</h1>
         <p className="muted">
-          Multi-tenant lending ops — local demo. Use the seeded tenant admin.
+          Multi-tenant lending operations for your collection teams.
         </p>
         {params.error ? <div className="alert alert-danger">{params.error}</div> : null}
         <form action="/api/auth/login" method="post" className="stack">
@@ -26,7 +27,8 @@ export default async function LoginPage({
               name="email"
               type="email"
               required
-              defaultValue="admin@demo-lending.local"
+              autoComplete="username"
+              defaultValue={showDemoHints ? "admin@demo-lending.local" : undefined}
             />
           </label>
           <label className="field">
@@ -35,16 +37,19 @@ export default async function LoginPage({
               name="password"
               type="password"
               required
-              defaultValue="admin123"
+              autoComplete="current-password"
+              defaultValue={showDemoHints ? "admin123" : undefined}
             />
           </label>
           <button className="btn btn-primary" type="submit">
             Continue
           </button>
         </form>
-        <p className="muted" style={{ fontSize: "0.85rem" }}>
-          Demo: admin@demo-lending.local / admin123
-        </p>
+        {showDemoHints ? (
+          <p className="muted" style={{ fontSize: "0.85rem" }}>
+            Demo: admin@demo-lending.local / admin123
+          </p>
+        ) : null}
         <p className="muted" style={{ fontSize: "0.85rem" }}>
           New lending shop? <a href="/signup">Create a workspace</a>
         </p>

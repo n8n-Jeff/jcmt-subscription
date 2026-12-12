@@ -28,9 +28,15 @@ npm run db:setup   # if needed
 npm run dev
 ```
 
+## Live
+
+- Hostinger (primary): https://app.jcmt.online
+- Netlify (fallback): https://jcmt-subscription.netlify.app
+- Marketing PHP site left alone: https://jcmt.online
+
 ## Next (when you return)
 
-1. Postgres for production (Neon/Supabase) + migrate off SQLite
+1. Put real `GCASH_NUMBER` / `GCASH_NAME` on Hostinger env (billing still shows placeholder)
 2. Collection print view / collector filters polish
 3. Later version: Accounting + Bank (explicitly out of v1)
-4. Push GitHub repo as 4th project
+4. Optionally rotate `SESSION_SECRET` if it was ever shared in a screenshot
