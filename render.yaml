@@ -1,0 +1,21 @@
+# Free Web Service — connect this repo in Render → New → Blueprint
+services:
+  - type: web
+    name: jcmt-subscription
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm install && npx prisma generate && npm run build
+    startCommand: npm start
+    healthCheckPath: /login
+    envVars:
+      - key: NODE_VERSION
+        value: "22.14.0"
+      - key: DATABASE_URL
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: GCASH_NUMBER
+        sync: false
+      - key: GCASH_NAME
+        value: JCMT Subscription
