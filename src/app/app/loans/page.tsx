@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireOrgUser, isReadOnly } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { computeLoanFigures, manilaTodayYmd, statusCssKey } from "@/domain/lending";
@@ -10,10 +11,43 @@ function money(n: number) {
   });
 }
 
-export default async function LoansPage() {
+const STATUS_FILTERS = [
+  { id: "ALL", label: "All", match: (_s: string) => true },
+  {
+    id: "DUE",
+    label: "Due / for due",
+    match: (s: string) => s === "DUE TODAY" || s === "FOR DUE",
+  },
+  {
+    id: "OVERDUE",
+    label: "Past / over due",
+    match: (s: string) => s === "OVER DUE" || s === "PAST DUE",
+  },
+  {
+    id: "ACTIVE",
+    label: "Active",
+    match: (s: string) => s === "ACTIVE",
+  },
+  {
+    id: "PAID",
+    label: "Fully paid",
+    match: (s: string) => s === "FULLY PAID",
+  },
+] as const;
+
+export default async function LoansPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string }>;
+}) {
   const user = await requireOrgUser();
+  const params = await searchParams;
   const readOnly = isReadOnly(user);
   const today = manilaTodayYmd();
+  const statusId =
+    STATUS_FILTERS.find((f) => f.id === params.status)?.id ?? "ALL";
+  const statusFilter =
+    STATUS_FILTERS.find((f) => f.id === statusId) ?? STATUS_FILTERS[0];
 
   const [loans, clients] = await Promise.all([
     prisma.loan.findMany({
@@ -26,6 +60,30 @@ export default async function LoansPage() {
       orderBy: { name: "asc" },
     }),
   ]);
+
+  const liveRows = loans.map((loan) => {
+    const live = computeLoanFigures({
+      principal: loan.principal,
+      termMonths: loan.termMonths,
+      interestRate: loan.interestRate,
+      additionalInterest: loan.additionalInterest,
+      totalPayment: loan.totalPayment,
+      shortOver: loan.shortOver,
+      priorSystemFullyPaid: loan.priorSystemFullyPaid,
+      dueDate: loan.dueDate,
+      referenceDate: today,
+    });
+    return { loan, live };
+  });
+
+  const counts = Object.fromEntries(
+    STATUS_FILTERS.map((f) => [
+      f.id,
+      liveRows.filter((r) => f.match(r.live.status)).length,
+    ])
+  ) as Record<string, number>;
+
+  const visible = liveRows.filter((r) => statusFilter.match(r.live.status));
 
   return (
     <div className="stack">
@@ -63,7 +121,12 @@ export default async function LoansPage() {
             </label>
             <label className="field">
               Interest rate (decimal)
-              <input name="interestRate" type="number" step="0.01" defaultValue="0.10" />
+              <input
+                name="interestRate"
+                type="number"
+                step="0.01"
+                defaultValue="0.10"
+              />
             </label>
             <label className="field">
               Term (months)
@@ -74,7 +137,12 @@ export default async function LoansPage() {
             </label>
             <label className="field">
               Additional interest
-              <input name="additionalInterest" type="number" step="0.01" defaultValue="0" />
+              <input
+                name="additionalInterest"
+                type="number"
+                step="0.01"
+                defaultValue="0"
+              />
             </label>
             <label className="field">
               Loan date
@@ -93,6 +161,18 @@ export default async function LoansPage() {
         </div>
       ) : null}
 
+      <div className="status-filter-row" role="navigation" aria-label="Filter loans">
+        {STATUS_FILTERS.map((f) => (
+          <Link
+            key={f.id}
+            href={f.id === "ALL" ? "/app/loans" : `/app/loans?status=${f.id}`}
+            className={`status-chip${statusId === f.id ? " is-active" : ""}`}
+          >
+            {f.label} ({counts[f.id] ?? 0})
+          </Link>
+        ))}
+      </div>
+
       <div className="card table-wrap">
         <table className="data">
           <thead>
@@ -108,35 +188,29 @@ export default async function LoansPage() {
             </tr>
           </thead>
           <tbody>
-            {loans.map((loan) => {
-              const live = computeLoanFigures({
-                principal: loan.principal,
-                termMonths: loan.termMonths,
-                interestRate: loan.interestRate,
-                additionalInterest: loan.additionalInterest,
-                totalPayment: loan.totalPayment,
-                shortOver: loan.shortOver,
-                priorSystemFullyPaid: loan.priorSystemFullyPaid,
-                dueDate: loan.dueDate,
-                referenceDate: today,
-              });
-              return (
-                <tr key={loan.id}>
-                  <td>{loan.jcmtNo}</td>
-                  <td>{loan.client.name}</td>
-                  <td>{loan.area?.name ?? "—"}</td>
-                  <td>{loan.dueDate.toISOString().slice(0, 10)}</td>
-                  <td className="money">{money(live.totalReceivable)}</td>
-                  <td className="money">{money(live.balance)}</td>
-                  <td className="money">{money(live.dailyPayment)}</td>
-                  <td>
-                    <span className={`badge ${statusCssKey(live.status)}`}>
-                      {live.status || "—"}
-                    </span>
-                  </td>
-                </tr>
-              );
-            })}
+            {visible.map(({ loan, live }) => (
+              <tr key={loan.id}>
+                <td>{loan.jcmtNo}</td>
+                <td>{loan.client.name}</td>
+                <td>{loan.area?.name ?? "—"}</td>
+                <td>{loan.dueDate.toISOString().slice(0, 10)}</td>
+                <td className="money">{money(live.totalReceivable)}</td>
+                <td className="money">{money(live.balance)}</td>
+                <td className="money">{money(live.dailyPayment)}</td>
+                <td>
+                  <span className={`badge ${statusCssKey(live.status)}`}>
+                    {live.status || "—"}
+                  </span>
+                </td>
+              </tr>
+            ))}
+            {visible.length === 0 ? (
+              <tr>
+                <td colSpan={8} className="muted">
+                  No loans match this filter.
+                </td>
+              </tr>
+            ) : null}
           </tbody>
         </table>
       </div>

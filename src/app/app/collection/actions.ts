@@ -32,6 +32,23 @@ export async function saveCollectionSheetAction(formData: FormData) {
     if (!collector) {
       return { ok: false as const, error: "Collector not found" };
     }
+
+    await prisma.collectorAssignment.upsert({
+      where: {
+        organizationId_areaId_assignmentDate: {
+          organizationId: user.organizationId,
+          areaId,
+          assignmentDate: new Date(sheetDate),
+        },
+      },
+      update: { collectorId },
+      create: {
+        organizationId: user.organizationId,
+        areaId,
+        collectorId,
+        assignmentDate: new Date(sheetDate),
+      },
+    });
   }
 
   const loanIds = formData.getAll("loanId").map(String);

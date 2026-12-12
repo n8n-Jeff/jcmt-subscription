@@ -17,8 +17,12 @@ export default async function AppHomePage() {
   }
 
   const today = manilaTodayYmd();
-  const [clients, loans, todayCollections, gate, areas, collectors] =
+  const [org, clients, loans, todayCollections, gate, areas, collectors] =
     await Promise.all([
+      prisma.organization.findUnique({
+        where: { id: orgId },
+        select: { setupComplete: true },
+      }),
       prisma.client.count({ where: { organizationId: orgId } }),
       prisma.loan.findMany({ where: { organizationId: orgId } }),
       prisma.dailyCollection.count({
@@ -52,6 +56,38 @@ export default async function AppHomePage() {
     if (live.status === "OVER DUE" || live.status === "PAST DUE") overdue += 1;
   }
 
+  const checklist = [
+    { id: "areas", label: "Create at least one area", done: areas > 0, href: "/app/setup" },
+    {
+      id: "collectors",
+      label: "Add an active collector",
+      done: collectors > 0,
+      href: "/app/setup",
+    },
+    { id: "clients", label: "Add a client", done: clients > 0, href: "/app/clients" },
+    {
+      id: "loans",
+      label: "Create a loan",
+      done: loans.length > 0,
+      href: "/app/loans",
+    },
+    {
+      id: "billing",
+      label: "Billing trial or active",
+      done: gate.canWrite,
+      href: "/app/billing",
+    },
+  ];
+  const checklistDone = checklist.every((c) => c.done);
+  const showChecklist = !org?.setupComplete || !checklistDone;
+
+  if (checklistDone && org && !org.setupComplete) {
+    await prisma.organization.update({
+      where: { id: orgId },
+      data: { setupComplete: true },
+    });
+  }
+
   return (
     <div className="stack">
       <div>
@@ -76,6 +112,27 @@ export default async function AppHomePage() {
         </div>
       )}
 
+      {showChecklist && !checklistDone ? (
+        <div className="card">
+          <h2>Setup checklist</h2>
+          <p className="muted" style={{ marginTop: 0 }}>
+            Finish these so collectors can run a daily sheet.
+          </p>
+          <ul className="setup-checklist">
+            {checklist.map((item) => (
+              <li key={item.id} className={item.done ? "is-done" : undefined}>
+                <span aria-hidden>{item.done ? "✓" : "○"}</span>{" "}
+                {item.done ? (
+                  item.label
+                ) : (
+                  <Link href={item.href}>{item.label}</Link>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
       <div className="row">
         <div className="card" style={{ flex: 1, minWidth: 160 }}>
           <div className="muted">Clients</div>
@@ -98,12 +155,12 @@ export default async function AppHomePage() {
         <div className="card" style={{ flex: 1, minWidth: 160 }}>
           <div className="muted">Due / for due</div>
           <h2 style={{ fontSize: "1.8rem" }}>{dueToday}</h2>
-          <Link href="/app/charts">KPIs →</Link>
+          <Link href="/app/loans?status=DUE">Loans →</Link>
         </div>
         <div className="card" style={{ flex: 1, minWidth: 160 }}>
           <div className="muted">Past / over due</div>
           <h2 style={{ fontSize: "1.8rem" }}>{overdue}</h2>
-          <Link href="/app/collection">Collect →</Link>
+          <Link href="/app/loans?status=OVERDUE">Loans →</Link>
         </div>
         <div className="card" style={{ flex: 1, minWidth: 160 }}>
           <div className="muted">Setup</div>

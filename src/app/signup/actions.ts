@@ -55,6 +55,9 @@ export async function signupAction(formData: FormData) {
       areas: {
         create: [{ name: "AREA 1" }, { name: "AREA 2" }],
       },
+      collectors: {
+        create: [{ name: "Collector 1", active: true }],
+      },
       memberships: {
         create: {
           role: UserRole.ADMIN,
