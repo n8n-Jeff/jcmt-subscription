@@ -19,8 +19,19 @@ export async function saveCollectionSheetAction(formData: FormData) {
 
   const sheetDate = String(formData.get("sheetDate") || "");
   const areaId = String(formData.get("areaId") || "");
+  const collectorIdRaw = String(formData.get("collectorId") || "").trim();
+  const collectorId = collectorIdRaw || null;
   if (!sheetDate || !areaId) {
     return { ok: false as const, error: "Sheet date and area are required" };
+  }
+
+  if (collectorId) {
+    const collector = await prisma.collector.findFirst({
+      where: { id: collectorId, organizationId: user.organizationId },
+    });
+    if (!collector) {
+      return { ok: false as const, error: "Collector not found" };
+    }
   }
 
   const loanIds = formData.getAll("loanId").map(String);
@@ -47,7 +58,7 @@ export async function saveCollectionSheetAction(formData: FormData) {
     if (existing) {
       await prisma.dailyCollection.update({
         where: { id: existing.id },
-        data: { amount, shortOver, areaId },
+        data: { amount, shortOver, areaId, collectorId },
       });
     } else {
       await prisma.dailyCollection.create({
@@ -55,6 +66,7 @@ export async function saveCollectionSheetAction(formData: FormData) {
           organizationId: user.organizationId,
           loanId,
           areaId,
+          collectorId,
           collectionDate: new Date(sheetDate),
           amount,
           shortOver,

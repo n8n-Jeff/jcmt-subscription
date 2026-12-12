@@ -36,17 +36,20 @@ function money(n: number) {
 export function CollectionSheetForm({
   areaId,
   sheetDate,
+  collectorId,
   rows,
   canWrite,
 }: {
   areaId: string;
   sheetDate: string;
+  collectorId: string;
   rows: Row[];
   canWrite: boolean;
 }) {
   const [message, setMessage] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [filter, setFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [amounts, setAmounts] = useState<Record<string, string>>(() => {
     const init: Record<string, string> = {};
     for (const r of rows) {
@@ -55,16 +58,27 @@ export function CollectionSheetForm({
     return init;
   });
 
+  const statusCounts = useMemo(() => {
+    const counts: Record<string, number> = { ALL: rows.length };
+    for (const status of STATUS_ORDER) counts[status] = 0;
+    for (const row of rows) {
+      if (counts[row.status] != null) counts[row.status] += 1;
+    }
+    return counts;
+  }, [rows]);
+
   const visible = useMemo(() => {
     const q = filter.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter(
-      (r) =>
+    return rows.filter((r) => {
+      if (statusFilter !== "ALL" && r.status !== statusFilter) return false;
+      if (!q) return true;
+      return (
         r.clientName.toLowerCase().includes(q) ||
         r.jcmtNo.toLowerCase().includes(q) ||
         r.status.toLowerCase().includes(q)
-    );
-  }, [rows, filter]);
+      );
+    });
+  }, [rows, filter, statusFilter]);
 
   const grouped = useMemo(() => {
     const map = new Map<string, Row[]>();
@@ -101,6 +115,7 @@ export function CollectionSheetForm({
     >
       <input type="hidden" name="areaId" value={areaId} />
       <input type="hidden" name="sheetDate" value={sheetDate} />
+      <input type="hidden" name="collectorId" value={collectorId} />
 
       <div className="row collection-toolbar">
         <label className="field" style={{ minWidth: 220, flex: 1 }}>
@@ -126,6 +141,26 @@ export function CollectionSheetForm({
         )}
       </div>
 
+      <div className="status-filter-row" role="group" aria-label="Filter by status">
+        <button
+          type="button"
+          className={`status-chip${statusFilter === "ALL" ? " is-active" : ""}`}
+          onClick={() => setStatusFilter("ALL")}
+        >
+          All ({statusCounts.ALL})
+        </button>
+        {STATUS_ORDER.filter((s) => (statusCounts[s] || 0) > 0).map((status) => (
+          <button
+            key={status}
+            type="button"
+            className={`status-chip${statusFilter === status ? " is-active" : ""}`}
+            onClick={() => setStatusFilter(status)}
+          >
+            {status} ({statusCounts[status]})
+          </button>
+        ))}
+      </div>
+
       {message ? <div className="alert">{message}</div> : null}
 
       {grouped.map((group) => {
@@ -139,7 +174,9 @@ export function CollectionSheetForm({
           <div className="card table-wrap" key={group.status}>
             <div className="row" style={{ justifyContent: "space-between" }}>
               <h2 style={{ margin: 0 }}>
-                <span className={`badge ${group.status.toLowerCase().replace(/\s+/g, "-")}`}>
+                <span
+                  className={`badge ${group.status.toLowerCase().replace(/\s+/g, "-")}`}
+                >
                   {group.status}
                 </span>{" "}
                 <span className="muted">({group.rows.length})</span>

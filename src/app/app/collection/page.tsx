@@ -1,17 +1,15 @@
+import Link from "next/link";
 import { requireOrgUser, isReadOnly } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getOrgBillingGate } from "@/lib/billing";
-import {
-  computeLoanFigures,
-  manilaTodayYmd,
-  statusCssKey,
-} from "@/domain/lending";
+import { manilaTodayYmd } from "@/domain/lending";
 import { CollectionSheetForm } from "./CollectionSheetForm";
+import { loadCollectionSheetRows } from "./sheet-data";
 
 export default async function CollectionPage({
   searchParams,
 }: {
-  searchParams: Promise<{ date?: string; areaId?: string }>;
+  searchParams: Promise<{ date?: string; areaId?: string; collectorId?: string }>;
 }) {
   const user = await requireOrgUser();
   const params = await searchParams;
@@ -20,72 +18,68 @@ export default async function CollectionPage({
     orderBy: { name: "asc" },
   });
 
-  const sheetDate = params.date || "2025-11-06" || manilaTodayYmd();
+  const sheetDate = params.date || manilaTodayYmd();
   const areaId = params.areaId || areas[0]?.id || "";
   const gate = await getOrgBillingGate(user.organizationId);
   const canWrite = gate.canWrite && !isReadOnly(user);
 
-  const loans = areaId
-    ? await prisma.loan.findMany({
-        where: { organizationId: user.organizationId, areaId },
-        include: {
-          client: true,
-          collections: {
-            where: { collectionDate: new Date(sheetDate) },
-          },
+  const collectors = areaId
+    ? await prisma.collector.findMany({
+        where: {
+          organizationId: user.organizationId,
+          active: true,
+          OR: [{ areaId }, { areaId: null }],
         },
-        orderBy: { jcmtNo: "asc" },
+        orderBy: { name: "asc" },
       })
     : [];
 
-  const rows = loans
-    .map((loan) => {
-      const live = computeLoanFigures({
-        principal: loan.principal,
-        termMonths: loan.termMonths,
-        interestRate: loan.interestRate,
-        additionalInterest: loan.additionalInterest,
-        totalPayment: loan.totalPayment,
-        shortOver: loan.shortOver,
-        priorSystemFullyPaid: loan.priorSystemFullyPaid,
-        dueDate: loan.dueDate,
-        referenceDate: sheetDate,
-      });
-      return {
-        id: loan.id,
-        jcmtNo: loan.jcmtNo,
-        clientName: loan.client.name,
-        dueDate: loan.dueDate.toISOString().slice(0, 10),
-        totalReceivable: live.totalReceivable,
-        balance: live.balance,
-        dailyPayment: live.dailyPayment,
-        status: live.status,
-        statusKey: statusCssKey(live.status),
-        existingAmount: loan.collections[0]?.amount ?? 0,
-        sort: live.status,
-      };
-    })
-    .sort((a, b) => {
-      const order = [
-        "OVER DUE",
-        "PAST DUE",
-        "DUE TODAY",
-        "FOR DUE",
-        "ACTIVE",
-        "FULLY PAID",
-        "CANCELLED",
-      ];
-      return order.indexOf(a.status) - order.indexOf(b.status);
-    });
+  const assignment = areaId
+    ? await prisma.collectorAssignment.findUnique({
+        where: {
+          organizationId_areaId_assignmentDate: {
+            organizationId: user.organizationId,
+            areaId,
+            assignmentDate: new Date(sheetDate),
+          },
+        },
+      })
+    : null;
+
+  const collectorId =
+    params.collectorId ||
+    assignment?.collectorId ||
+    collectors.find((c) => c.areaId === areaId)?.id ||
+    collectors[0]?.id ||
+    "";
+
+  const rows = areaId
+    ? await loadCollectionSheetRows(user.organizationId, areaId, sheetDate)
+    : [];
+
+  const areaName = areas.find((a) => a.id === areaId)?.name ?? "";
+  const collectorName = collectors.find((c) => c.id === collectorId)?.name ?? "";
+  const printHref = areaId
+    ? `/app/collection/print?date=${encodeURIComponent(sheetDate)}&areaId=${encodeURIComponent(areaId)}${
+        collectorId ? `&collectorId=${encodeURIComponent(collectorId)}` : ""
+      }`
+    : null;
 
   return (
     <div className="stack">
-      <div>
-        <h1>Daily collection sheet</h1>
-        <p className="muted">
-          Status buckets vs sheet date (same rules as JCMT). Saves update loan
-          totals only — no GL postings in v1.
-        </p>
+      <div className="row" style={{ justifyContent: "space-between", alignItems: "start" }}>
+        <div>
+          <h1>Daily collection sheet</h1>
+          <p className="muted">
+            Status buckets vs sheet date (same rules as JCMT). Saves update loan
+            totals only — no GL postings in v1.
+          </p>
+        </div>
+        {printHref ? (
+          <Link className="btn" href={printHref} target="_blank">
+            Print view
+          </Link>
+        ) : null}
       </div>
 
       <div className="card">
@@ -104,10 +98,29 @@ export default async function CollectionPage({
               ))}
             </select>
           </label>
+          <label className="field">
+            Collector
+            <select name="collectorId" defaultValue={collectorId}>
+              <option value="">All / unassigned</option>
+              {collectors.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                  {c.areaId === areaId ? " (area)" : ""}
+                </option>
+              ))}
+            </select>
+          </label>
           <button className="btn" type="submit">
             Load sheet
           </button>
         </form>
+        {collectorName || areaName ? (
+          <p className="muted" style={{ marginTop: "0.75rem", marginBottom: 0, fontSize: "0.85rem" }}>
+            {areaName ? <>Area <strong>{areaName}</strong></> : null}
+            {areaName && collectorName ? " · " : null}
+            {collectorName ? <>Collector <strong>{collectorName}</strong></> : null}
+          </p>
+        ) : null}
       </div>
 
       {!gate.canWrite ? (
@@ -121,6 +134,7 @@ export default async function CollectionPage({
         <CollectionSheetForm
           areaId={areaId}
           sheetDate={sheetDate}
+          collectorId={collectorId}
           rows={rows}
           canWrite={canWrite}
         />

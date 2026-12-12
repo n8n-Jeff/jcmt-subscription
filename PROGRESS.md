@@ -34,9 +34,16 @@ npm run dev
 - Netlify (fallback): https://jcmt-subscription.netlify.app
 - Marketing PHP site left alone: https://jcmt.online
 
+## Collection (updated)
+
+- Default sheet date is Manila today (no longer stuck on seed date)
+- Status filter chips + search on the live sheet
+- Collector picker (saved onto daily collection rows)
+- Print view at `/app/collection/print`
+
 ## Next (when you return)
 
 1. Put real `GCASH_NUMBER` / `GCASH_NAME` on Hostinger env (billing still shows placeholder)
-2. Collection print view / collector filters polish
-3. Later version: Accounting + Bank (explicitly out of v1)
-4. Optionally rotate `SESSION_SECRET` if it was ever shared in a screenshot
+2. Later version: Accounting + Bank (explicitly out of v1)
+3. Optionally rotate `SESSION_SECRET` if it was ever shared in a screenshot
+

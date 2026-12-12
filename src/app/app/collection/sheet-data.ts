@@ -1,0 +1,61 @@
+import { prisma } from "@/lib/prisma";
+import {
+  computeLoanFigures,
+  statusCssKey,
+} from "@/domain/lending";
+
+export async function loadCollectionSheetRows(
+  organizationId: string,
+  areaId: string,
+  sheetDate: string
+) {
+  const loans = await prisma.loan.findMany({
+    where: { organizationId, areaId },
+    include: {
+      client: true,
+      collections: {
+        where: { collectionDate: new Date(sheetDate) },
+      },
+    },
+    orderBy: { jcmtNo: "asc" },
+  });
+
+  const order = [
+    "OVER DUE",
+    "PAST DUE",
+    "DUE TODAY",
+    "FOR DUE",
+    "ACTIVE",
+    "FULLY PAID",
+    "CANCELLED",
+  ];
+
+  return loans
+    .map((loan) => {
+      const live = computeLoanFigures({
+        principal: loan.principal,
+        termMonths: loan.termMonths,
+        interestRate: loan.interestRate,
+        additionalInterest: loan.additionalInterest,
+        totalPayment: loan.totalPayment,
+        shortOver: loan.shortOver,
+        priorSystemFullyPaid: loan.priorSystemFullyPaid,
+        dueDate: loan.dueDate,
+        referenceDate: sheetDate,
+      });
+      return {
+        id: loan.id,
+        jcmtNo: loan.jcmtNo,
+        clientName: loan.client.name,
+        dueDate: loan.dueDate.toISOString().slice(0, 10),
+        totalReceivable: live.totalReceivable,
+        balance: live.balance,
+        dailyPayment: live.dailyPayment,
+        status: live.status,
+        statusKey: statusCssKey(live.status),
+        existingAmount: loan.collections[0]?.amount ?? 0,
+        collectorId: loan.collections[0]?.collectorId ?? null,
+      };
+    })
+    .sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status));
+}

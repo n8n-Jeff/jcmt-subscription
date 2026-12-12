@@ -266,6 +266,80 @@ textarea {
   align-items: end;
 }
 
+.status-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.status-chip {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 0.28rem 0.7rem;
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.status-chip.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.print-sheet {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 1rem 1.25rem 2rem;
+}
+
+.print-header h1 {
+  margin-bottom: 0.25rem;
+}
+
+.print-section {
+  break-inside: avoid;
+  margin-top: 1rem;
+}
+
+.print-table th,
+.print-table td {
+  font-size: 0.82rem;
+  padding: 0.35rem 0.3rem;
+}
+
+@media print {
+  .topnav,
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #fff;
+  }
+
+  .shell,
+  .print-sheet {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .print-section {
+    break-inside: avoid;
+  }
+
+  .print-table {
+    page-break-inside: auto;
+  }
+
+  .print-table tr {
+    page-break-inside: avoid;
+  }
+}
+
 @media (max-width: 720px) {
   .topnav {
     flex-wrap: wrap;
