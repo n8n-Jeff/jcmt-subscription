@@ -1,6 +1,6 @@
-import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { createSession, verifyPassword } from "@/lib/auth";
+import { redirectTo } from "@/lib/request-url";
 
 export async function POST(req: Request) {
   const form = await req.formData();
@@ -11,12 +11,10 @@ export async function POST(req: Request) {
 
   const user = await prisma.user.findUnique({ where: { email } });
   if (!user || !(await verifyPassword(password, user.passwordHash))) {
-    return NextResponse.redirect(
-      new URL("/login?error=Invalid%20email%20or%20password", req.url)
-    );
+    return redirectTo("/login?error=Invalid%20email%20or%20password", req);
   }
 
   await createSession(user.id);
   const dest = user.isSuperAdmin ? "/admin" : "/app";
-  return NextResponse.redirect(new URL(dest, req.url));
+  return redirectTo(dest, req);
 }
