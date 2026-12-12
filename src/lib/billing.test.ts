@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import {
+  GCASH_PLACEHOLDER_NUMBER,
+  effectiveSubscriptionStatus,
+  gcashConfig,
+  subscriptionAllowsWrites,
+} from "./billing";
+
+describe("subscriptionAllowsWrites", () => {
+  const now = new Date("2026-12-12T12:00:00+08:00");
+  const future = new Date("2026-12-26T12:00:00+08:00");
+  const past = new Date("2026-12-01T12:00:00+08:00");
+
+  it("allows TRIAL and ACTIVE within period", () => {
+    expect(subscriptionAllowsWrites("TRIAL", future, now)).toBe(true);
+    expect(subscriptionAllowsWrites("ACTIVE", future, now)).toBe(true);
+    expect(subscriptionAllowsWrites("ACTIVE", null, now)).toBe(true);
+  });
+
+  it("locks PAST_DUE, SUSPENDED, CANCELLED, and missing", () => {
+    expect(subscriptionAllowsWrites("PAST_DUE", future, now)).toBe(false);
+    expect(subscriptionAllowsWrites("SUSPENDED", future, now)).toBe(false);
+    expect(subscriptionAllowsWrites("CANCELLED", future, now)).toBe(false);
+    expect(subscriptionAllowsWrites(null, future, now)).toBe(false);
+  });
+
+  it("locks expired TRIAL and ACTIVE even if status not updated", () => {
+    expect(subscriptionAllowsWrites("TRIAL", past, now)).toBe(false);
+    expect(subscriptionAllowsWrites("ACTIVE", past, now)).toBe(false);
+  });
+});
+
+describe("effectiveSubscriptionStatus", () => {
+  const now = new Date("2026-12-12T12:00:00+08:00");
+  const past = new Date("2026-12-01T12:00:00+08:00");
+
+  it("maps expired TRIAL/ACTIVE to PAST_DUE for display", () => {
+    expect(effectiveSubscriptionStatus("TRIAL", past, now)).toBe("PAST_DUE");
+    expect(effectiveSubscriptionStatus("ACTIVE", past, now)).toBe("PAST_DUE");
+    expect(effectiveSubscriptionStatus("SUSPENDED", past, now)).toBe("SUSPENDED");
+  });
+});
+
+describe("gcashConfig", () => {
+  it("flags placeholder number when env unset or default", () => {
+    const prevN = process.env.GCASH_NUMBER;
+    const prevName = process.env.GCASH_NAME;
+    delete process.env.GCASH_NUMBER;
+    delete process.env.GCASH_NAME;
+    const cfg = gcashConfig();
+    expect(cfg.number).toBe(GCASH_PLACEHOLDER_NUMBER);
+    expect(cfg.isPlaceholder).toBe(true);
+    if (prevN !== undefined) process.env.GCASH_NUMBER = prevN;
+    else delete process.env.GCASH_NUMBER;
+    if (prevName !== undefined) process.env.GCASH_NAME = prevName;
+    else delete process.env.GCASH_NAME;
+  });
+});

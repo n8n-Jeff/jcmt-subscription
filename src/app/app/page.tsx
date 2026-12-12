@@ -101,12 +101,13 @@ export default async function AppHomePage() {
 
       {!gate.canWrite ? (
         <div className="alert alert-danger">
-          Subscription status: {gate.status ?? "none"}. Collection posting is
-          locked until billing is active.
+          Subscription status: {gate.effectiveStatus ?? gate.status ?? "none"}.
+          Collection posting is locked until billing is active or trial is
+          valid.
         </div>
       ) : (
         <div className="alert alert-ok">
-          Subscription {gate.status}
+          Subscription {gate.effectiveStatus ?? gate.status}
           {gate.subscription?.plan ? ` · ${gate.subscription.plan.name}` : ""}.
           Writes enabled.
         </div>

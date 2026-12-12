@@ -51,8 +51,7 @@ Ported from `jcmt-backup-20261211`:
 
 ## Live
 
-- Primary (Hostinger): https://app.jcmt.online
-- Fallback (Netlify): https://jcmt-subscription.netlify.app
+- Production (Hostinger): https://app.jcmt.online
 
 ## Env
 

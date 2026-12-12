@@ -125,8 +125,8 @@ export default async function CollectionPage({
 
       {!gate.canWrite ? (
         <div className="alert alert-danger">
-          Billing locked ({gate.status}). Open Billing to submit a GCash
-          reference.
+          Billing locked ({gate.effectiveStatus ?? gate.status ?? "none"}). Open
+          Billing to submit a GCash reference.
         </div>
       ) : null}
 

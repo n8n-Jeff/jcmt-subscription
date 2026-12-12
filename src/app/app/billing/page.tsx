@@ -1,6 +1,10 @@
 import { requireOrgUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { gcashConfig } from "@/lib/billing";
+import {
+  effectiveSubscriptionStatus,
+  gcashConfig,
+  subscriptionAllowsWrites,
+} from "@/lib/billing";
 import {
   createMonthlyInvoiceAction,
   submitGcashReferenceAction,
@@ -23,6 +27,11 @@ export default async function BillingPage() {
   ]);
 
   const freshInvoices = invoices;
+  const effective = effectiveSubscriptionStatus(
+    sub?.status,
+    sub?.currentPeriodEnd
+  );
+  const canWrite = subscriptionAllowsWrites(sub?.status, sub?.currentPeriodEnd);
 
   return (
     <div className="stack">
@@ -36,6 +45,13 @@ export default async function BillingPage() {
 
       <div className="card stack">
         <h2>GCash payment instructions</h2>
+        {gcash.isPlaceholder ? (
+          <div className="alert alert-danger">
+            GCash number is still a placeholder. Set{" "}
+            <code>GCASH_NUMBER</code> and <code>GCASH_NAME</code> on the host
+            before collecting real payments.
+          </div>
+        ) : null}
         <p>
           Send to <strong>{gcash.name}</strong> · <strong>{gcash.number}</strong>
         </p>
@@ -45,8 +61,38 @@ export default async function BillingPage() {
         </p>
         <p>
           Current plan:{" "}
-          <strong>{sub?.plan.name ?? "—"}</strong> · Status{" "}
-          <strong>{sub?.status ?? "none"}</strong>
+          <strong>{sub?.plan.name ?? "—"}</strong>
+          {sub?.plan ? (
+            <>
+              {" "}
+              · setup ₱
+              {sub.plan.setupFeePhp.toLocaleString("en-PH")} · monthly ₱
+              {sub.plan.monthlyPricePhp.toLocaleString("en-PH")}
+            </>
+          ) : null}
+        </p>
+        <p>
+          Status <strong>{effective ?? "none"}</strong>
+          {sub?.status && effective && sub.status !== effective ? (
+            <span className="muted"> (stored {sub.status})</span>
+          ) : null}
+          {sub?.currentPeriodEnd ? (
+            <>
+              {" "}
+              · period ends{" "}
+              <strong>
+                {sub.currentPeriodEnd.toLocaleString("en-PH", {
+                  timeZone: "Asia/Manila",
+                })}
+              </strong>
+            </>
+          ) : null}
+          {" · "}
+          {canWrite ? (
+            <span>writes unlocked</span>
+          ) : (
+            <strong>writes locked</strong>
+          )}
         </p>
         <form action={createMonthlyInvoiceAction}>
           <button className="btn" type="submit">

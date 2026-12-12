@@ -18,8 +18,10 @@ export default async function SignupPage({
         <div className="hero-mark">JCMT Subscription</div>
         <h1>Create your lending workspace</h1>
         <p className="muted">
-          Self-serve pilot signup. Starts on Starter plan (trial). Pay setup fee
-          via GCash from Billing after login.
+          Self-serve pilot signup. Starts on <strong>Starter</strong> with a
+          14-day trial (setup ₱15,000 · monthly ₱2,499 · 2 areas / 5 users). Pay
+          the setup fee via GCash from Billing after login. Unpaid / expired
+          tenants are write-locked.
         </p>
         {params.error ? (
           <div className="alert alert-danger">{decodeURIComponent(params.error)}</div>

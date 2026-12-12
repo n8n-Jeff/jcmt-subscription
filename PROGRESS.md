@@ -3,7 +3,7 @@
 ## Completed
 
 - Next.js 15 + TypeScript + Tailwind app at `/Users/jephunneepe/Downloads/jcmt-subscription`
-- Prisma multi-tenant schema (SQLite local): orgs, users, sessions, memberships, plans, subscriptions, invoices, areas, clients, collectors, loans, daily collections, **cash entries**
+- Prisma multi-tenant schema (PostgreSQL): orgs, users, sessions, memberships, plans, subscriptions, invoices, areas, clients, collectors, loans, daily collections, **cash entries**
 - Auth: bcrypt passwords, cookie sessions, COO read-only, SUPER_ADMIN platform admin
 - Domain formulas in `src/domain/lending.ts` + **10 Vitest tests passing**
 - Thin top-bar nav (no sidebar): Home, Clients, Loans, Collection, **Cash**, KPIs, Billing, Admin
@@ -14,6 +14,7 @@
 - GCash billing scaffold: invoices, submit reference, admin mark-paid / suspend
 - Lightweight KPIs page
 - Seed data + `npm run build` succeeds (`/signup`, `/app/cash` routes live)
+- **Sellable polish (overnight 2026-12-12):** period-end write lock, billing/signup pricing clarity, GCash placeholder warning, `billing.test.ts` + `npm run trial:pass`
 
 ## Logins
 
@@ -25,13 +26,14 @@
 ```bash
 cd /Users/jephunneepe/Downloads/jcmt-subscription
 npm run db:setup   # if needed
+npm run test
+npm run trial:pass
 npm run dev
 ```
 
 ## Live
 
-- Hostinger (primary): https://app.jcmt.online
-- Netlify (fallback): https://jcmt-subscription.netlify.app
+- Production: https://app.jcmt.online (Hostinger Premium Node Web App — login verified)
 - Marketing PHP site left alone: https://jcmt.online
 
 ## Collection (updated)
@@ -41,9 +43,10 @@ npm run dev
 - Collector picker (saved onto daily collection rows)
 - Print view at `/app/collection/print`
 
-## Next (when you return)
+## Blocked on user (morning)
 
-1. Put real `GCASH_NUMBER` / `GCASH_NAME` on Hostinger env (billing still shows placeholder)
-2. Later version: Accounting + Bank (explicitly out of v1)
-3. Optionally rotate `SESSION_SECRET` if it was ever shared in a screenshot
+1. Set real `GCASH_NUMBER` / `GCASH_NAME` on Hostinger Web App env (still placeholder — no real number in workspace)
+2. Optional: rotate `SESSION_SECRET` if it was ever shared in a screenshot
+3. Later version: Accounting + Bank (explicitly out of v1)
 
+See **OVERNIGHT_LOG.md** for the full overnight report.
