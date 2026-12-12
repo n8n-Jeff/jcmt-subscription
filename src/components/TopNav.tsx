@@ -20,6 +20,7 @@ export function TopNav({ user }: { user: SessionUser }) {
         <Link href="/app/cash">Cash</Link>
         <Link href="/app/charts">KPIs</Link>
         <Link href="/app/billing">Billing</Link>
+        <Link href="/app/setup">Setup</Link>
         {user.isSuperAdmin ? <Link href="/admin">Admin</Link> : null}
       </nav>
       <div className="topnav-user">

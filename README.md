@@ -49,10 +49,16 @@ Ported from `jcmt-backup-20261211`:
 - `dailyPayment = totalReceivable / (term × 30)`
 - `balance = receivable − payments + shortOver`
 
+## Live
+
+- Primary (Hostinger): https://app.jcmt.online
+- Fallback (Netlify): https://jcmt-subscription.netlify.app
+
 ## Env
 
 See `.env.example`:
 
 - `DATABASE_URL`
 - `SESSION_SECRET`
+- `APP_URL` (Hostinger / reverse proxies)
 - `GCASH_NUMBER` / `GCASH_NAME`
