@@ -2,7 +2,9 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getOrgBillingGate } from "@/lib/billing";
-import { computeLoanFigures, manilaTodayYmd } from "@/domain/lending";
+import { manilaTodayYmd } from "@/domain/lending";
+import { buildDashboardPayload } from "@/lib/dashboard";
+import { MovableDashboard } from "@/components/MovableDashboard";
 
 export default async function AppHomePage() {
   const user = await requireUser();
@@ -17,44 +19,63 @@ export default async function AppHomePage() {
   }
 
   const today = manilaTodayYmd();
-  const [org, clients, loans, todayCollections, gate, areas, collectors] =
-    await Promise.all([
-      prisma.organization.findUnique({
-        where: { id: orgId },
-        select: { setupComplete: true },
-      }),
-      prisma.client.count({ where: { organizationId: orgId } }),
-      prisma.loan.findMany({ where: { organizationId: orgId } }),
-      prisma.dailyCollection.count({
-        where: {
-          organizationId: orgId,
-          collectionDate: new Date(today),
-        },
-      }),
-      getOrgBillingGate(orgId),
-      prisma.area.count({ where: { organizationId: orgId } }),
-      prisma.collector.count({
-        where: { organizationId: orgId, active: true },
-      }),
-    ]);
+  const [
+    org,
+    clients,
+    loans,
+    todayCollectionRows,
+    gate,
+    areas,
+    areaRows,
+    collectors,
+  ] = await Promise.all([
+    prisma.organization.findUnique({
+      where: { id: orgId },
+      select: { setupComplete: true },
+    }),
+    prisma.client.count({ where: { organizationId: orgId } }),
+    prisma.loan.findMany({
+      where: { organizationId: orgId },
+      select: {
+        principal: true,
+        termMonths: true,
+        interestRate: true,
+        additionalInterest: true,
+        totalPayment: true,
+        shortOver: true,
+        priorSystemFullyPaid: true,
+        dueDate: true,
+        areaId: true,
+      },
+    }),
+    prisma.dailyCollection.findMany({
+      where: {
+        organizationId: orgId,
+        collectionDate: new Date(today),
+      },
+      select: { areaId: true, amount: true },
+    }),
+    getOrgBillingGate(orgId),
+    prisma.area.count({ where: { organizationId: orgId } }),
+    prisma.area.findMany({
+      where: { organizationId: orgId },
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    }),
+    prisma.collector.count({
+      where: { organizationId: orgId, active: true },
+    }),
+  ]);
 
-  let dueToday = 0;
-  let overdue = 0;
-  for (const loan of loans) {
-    const live = computeLoanFigures({
-      principal: loan.principal,
-      termMonths: loan.termMonths,
-      interestRate: loan.interestRate,
-      additionalInterest: loan.additionalInterest,
-      totalPayment: loan.totalPayment,
-      shortOver: loan.shortOver,
-      priorSystemFullyPaid: loan.priorSystemFullyPaid,
-      dueDate: loan.dueDate,
-      referenceDate: today,
-    });
-    if (live.status === "DUE TODAY" || live.status === "FOR DUE") dueToday += 1;
-    if (live.status === "OVER DUE" || live.status === "PAST DUE") overdue += 1;
-  }
+  const dash = buildDashboardPayload({
+    clients,
+    areas,
+    collectors,
+    loans,
+    areaNames: areaRows,
+    todayCollections: todayCollectionRows,
+    today,
+  });
 
   const checklist = [
     { id: "areas", label: "Create at least one area", done: areas > 0, href: "/app/setup" },
@@ -134,43 +155,7 @@ export default async function AppHomePage() {
         </div>
       ) : null}
 
-      <div className="row">
-        <div className="card" style={{ flex: 1, minWidth: 160 }}>
-          <div className="muted">Clients</div>
-          <h2 style={{ fontSize: "1.8rem" }}>{clients}</h2>
-          <Link href="/app/clients">Open →</Link>
-        </div>
-        <div className="card" style={{ flex: 1, minWidth: 160 }}>
-          <div className="muted">Loans</div>
-          <h2 style={{ fontSize: "1.8rem" }}>{loans.length}</h2>
-          <Link href="/app/loans">Open →</Link>
-        </div>
-        <div className="card" style={{ flex: 1, minWidth: 160 }}>
-          <div className="muted">Collected today</div>
-          <h2 style={{ fontSize: "1.8rem" }}>{todayCollections}</h2>
-          <Link href="/app/collection">Sheet →</Link>
-        </div>
-      </div>
-
-      <div className="row">
-        <div className="card" style={{ flex: 1, minWidth: 160 }}>
-          <div className="muted">Due / for due</div>
-          <h2 style={{ fontSize: "1.8rem" }}>{dueToday}</h2>
-          <Link href="/app/loans?status=DUE">Loans →</Link>
-        </div>
-        <div className="card" style={{ flex: 1, minWidth: 160 }}>
-          <div className="muted">Past / over due</div>
-          <h2 style={{ fontSize: "1.8rem" }}>{overdue}</h2>
-          <Link href="/app/loans?status=OVERDUE">Loans →</Link>
-        </div>
-        <div className="card" style={{ flex: 1, minWidth: 160 }}>
-          <div className="muted">Setup</div>
-          <h2 style={{ fontSize: "1.1rem", marginTop: "0.65rem" }}>
-            Areas & collectors
-          </h2>
-          <Link href="/app/setup">Manage →</Link>
-        </div>
-      </div>
+      <MovableDashboard data={dash} />
     </div>
   );
 }
