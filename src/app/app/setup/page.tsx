@@ -1,9 +1,14 @@
-import { requireOrgUser, isReadOnly } from "@/lib/auth";
+import {
+  requireOrgUser,
+  isReadOnly,
+  effectiveRole,
+} from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getOrgBillingGate } from "@/lib/billing";
 import {
   createAreaAction,
   createCollectorAction,
+  createMemberAction,
   toggleCollectorAction,
 } from "./actions";
 
@@ -18,8 +23,12 @@ export default async function SetupPage({
   const gate = await getOrgBillingGate(user.organizationId);
   const canWrite = gate.canWrite && !readOnly;
   const maxAreas = gate.subscription?.plan?.maxAreas ?? 99;
+  const maxUsers = gate.subscription?.plan?.maxUsers ?? 99;
+  const role = effectiveRole(user);
+  const canManageUsers =
+    canWrite && (role === "ADMIN" || role === "CEO" || role === "SUPER_ADMIN");
 
-  const [areas, collectors] = await Promise.all([
+  const [areas, collectors, members] = await Promise.all([
     prisma.area.findMany({
       where: { organizationId: user.organizationId },
       include: {
@@ -32,6 +41,11 @@ export default async function SetupPage({
       include: { area: true },
       orderBy: [{ active: "desc" }, { name: "asc" }],
     }),
+    prisma.membership.findMany({
+      where: { organizationId: user.organizationId },
+      include: { user: true },
+      orderBy: { createdAt: "asc" },
+    }),
   ]);
 
   return (
@@ -39,8 +53,8 @@ export default async function SetupPage({
       <div>
         <h1>Setup</h1>
         <p className="muted">
-          Areas and collectors for collection sheets. Plan limit: {areas.length}/
-          {maxAreas} areas.
+          Areas, collectors, and workspace users. Plan limits: {areas.length}/
+          {maxAreas} areas · {members.length}/{maxUsers} users.
         </p>
       </div>
 
@@ -168,6 +182,77 @@ export default async function SetupPage({
                 <tr>
                   <td colSpan={4} className="muted">
                     No collectors yet.
+                  </td>
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="card">
+        <h2>Workspace users</h2>
+        <p className="muted" style={{ marginTop: 0 }}>
+          Logins for office staff. They should change the temporary password
+          under Account after first sign-in.
+        </p>
+        {canManageUsers ? (
+          <form
+            action={createMemberAction}
+            className="form-grid"
+            style={{ marginBottom: "1rem" }}
+          >
+            <label className="field">
+              Full name
+              <input name="fullName" required placeholder="Juan Dela Cruz" />
+            </label>
+            <label className="field">
+              Email
+              <input name="email" type="email" required />
+            </label>
+            <label className="field">
+              Temporary password
+              <input name="password" type="password" required minLength={8} />
+            </label>
+            <label className="field">
+              Role
+              <select name="role" defaultValue="EMPLOYEE">
+                <option value="EMPLOYEE">EMPLOYEE</option>
+                <option value="COO">COO (read-only)</option>
+                <option value="CFO">CFO</option>
+                <option value="CEO">CEO</option>
+                <option value="ADMIN">ADMIN</option>
+              </select>
+            </label>
+            <div style={{ alignSelf: "end" }}>
+              <button className="btn btn-primary" type="submit">
+                Add user
+              </button>
+            </div>
+          </form>
+        ) : null}
+
+        <div className="table-wrap">
+          <table className="data">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+              </tr>
+            </thead>
+            <tbody>
+              {members.map((m) => (
+                <tr key={m.id}>
+                  <td>{m.user.fullName}</td>
+                  <td>{m.user.email}</td>
+                  <td>{m.role}</td>
+                </tr>
+              ))}
+              {members.length === 0 ? (
+                <tr>
+                  <td colSpan={3} className="muted">
+                    No users yet.
                   </td>
                 </tr>
               ) : null}

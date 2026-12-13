@@ -2,9 +2,23 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { isReadOnly, requireOrgUser } from "@/lib/auth";
+import { UserRole } from "@prisma/client";
+import {
+  effectiveRole,
+  hashPassword,
+  isReadOnly,
+  requireOrgUser,
+} from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getOrgBillingGate } from "@/lib/billing";
+
+const INVITE_ROLES: UserRole[] = [
+  UserRole.ADMIN,
+  UserRole.CEO,
+  UserRole.CFO,
+  UserRole.COO,
+  UserRole.EMPLOYEE,
+];
 
 async function assertCanWrite() {
   const user = await requireOrgUser();
@@ -19,6 +33,10 @@ async function assertCanWrite() {
     );
   }
   return { user, gate };
+}
+
+function canManageUsers(role: UserRole) {
+  return role === "ADMIN" || role === "CEO" || role === "SUPER_ADMIN";
 }
 
 export async function createAreaAction(formData: FormData) {
@@ -115,4 +133,72 @@ export async function toggleCollectorAction(formData: FormData) {
   revalidatePath("/app/setup");
   revalidatePath("/app/collection");
   redirect("/app/setup");
+}
+
+export async function createMemberAction(formData: FormData) {
+  const { user, gate } = await assertCanWrite();
+  const role = effectiveRole(user);
+  if (!canManageUsers(role)) {
+    redirect(
+      "/app/setup?error=" +
+        encodeURIComponent("Only ADMIN or CEO can add workspace users.")
+    );
+  }
+
+  const fullName = String(formData.get("fullName") || "").trim();
+  const email = String(formData.get("email") || "")
+    .trim()
+    .toLowerCase();
+  const password = String(formData.get("password") || "");
+  const roleRaw = String(formData.get("role") || "EMPLOYEE").trim();
+  const memberRole = INVITE_ROLES.includes(roleRaw as UserRole)
+    ? (roleRaw as UserRole)
+    : UserRole.EMPLOYEE;
+
+  if (!fullName || !email || password.length < 8) {
+    redirect(
+      "/app/setup?error=" +
+        encodeURIComponent("Name, email, and password (8+) are required.")
+    );
+  }
+
+  const maxUsers = gate.subscription?.plan?.maxUsers ?? 99;
+  const count = await prisma.membership.count({
+    where: { organizationId: user.organizationId },
+  });
+  if (count >= maxUsers) {
+    redirect(
+      "/app/setup?error=" +
+        encodeURIComponent(
+          `Plan allows ${maxUsers} user(s). Upgrade to add more.`
+        )
+    );
+  }
+
+  const existing = await prisma.user.findUnique({ where: { email } });
+  if (existing) {
+    redirect(
+      "/app/setup?error=" +
+        encodeURIComponent("That email is already registered.")
+    );
+  }
+
+  const passwordHash = await hashPassword(password);
+  await prisma.user.create({
+    data: {
+      email,
+      fullName,
+      passwordHash,
+      role: memberRole,
+      memberships: {
+        create: {
+          organizationId: user.organizationId,
+          role: memberRole,
+        },
+      },
+    },
+  });
+
+  revalidatePath("/app/setup");
+  redirect("/app/setup?ok=" + encodeURIComponent("User added — share their login."));
 }
