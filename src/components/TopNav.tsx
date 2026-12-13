@@ -27,6 +27,7 @@ export function TopNav({ user }: { user: SessionUser }) {
         <span>
           {user.fullName} · {role}
         </span>
+        <Link href="/app/account">Account</Link>
         <form action="/api/auth/logout" method="post">
           <button type="submit" className="btn btn-ghost">
             Log out

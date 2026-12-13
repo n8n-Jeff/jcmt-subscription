@@ -48,6 +48,8 @@ npm run dev
 - `/forgot-password` + `/reset-password?token=…`
 - Optional `RESEND_API_KEY` email; otherwise reset link is written to Hostinger **Runtime logs**
 - Emergency CLI: `npm run password:reset -- email@x.com 'NewPass123'`
+- Signed-in **Account** → change password (`/app/account`)
+- Platform admin can **Reactivate** suspended tenants
 
 ## Still open
 

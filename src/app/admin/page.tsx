@@ -1,5 +1,9 @@
 import { prisma } from "@/lib/prisma";
-import { confirmInvoicePaidAction, suspendOrgAction } from "./actions";
+import {
+  confirmInvoicePaidAction,
+  reactivateOrgAction,
+  suspendOrgAction,
+} from "./actions";
 
 export default async function AdminPage() {
   const [orgs, invoices] = await Promise.all([
@@ -92,12 +96,29 @@ export default async function AdminPage() {
                 <td>{org._count.loans}</td>
                 <td>{org._count.memberships}</td>
                 <td>
-                  <form action={suspendOrgAction}>
-                    <input type="hidden" name="organizationId" value={org.id} />
-                    <button className="btn" type="submit">
-                      Suspend
-                    </button>
-                  </form>
+                  {org.subscription?.status === "SUSPENDED" ? (
+                    <form action={reactivateOrgAction}>
+                      <input
+                        type="hidden"
+                        name="organizationId"
+                        value={org.id}
+                      />
+                      <button className="btn btn-primary" type="submit">
+                        Reactivate
+                      </button>
+                    </form>
+                  ) : (
+                    <form action={suspendOrgAction}>
+                      <input
+                        type="hidden"
+                        name="organizationId"
+                        value={org.id}
+                      />
+                      <button className="btn" type="submit">
+                        Suspend
+                      </button>
+                    </form>
+                  )}
                 </td>
               </tr>
             ))}

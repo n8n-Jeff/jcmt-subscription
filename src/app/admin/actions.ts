@@ -58,3 +58,21 @@ export async function suspendOrgAction(formData: FormData) {
   });
   revalidatePath("/admin");
 }
+
+export async function reactivateOrgAction(formData: FormData) {
+  await requireSuperAdmin();
+  const organizationId = String(formData.get("organizationId") || "");
+  const periodStart = new Date();
+  const periodEnd = new Date();
+  periodEnd.setMonth(periodEnd.getMonth() + 1);
+  await prisma.subscription.update({
+    where: { organizationId },
+    data: {
+      status: "ACTIVE",
+      currentPeriodStart: periodStart,
+      currentPeriodEnd: periodEnd,
+    },
+  });
+  revalidatePath("/admin");
+  revalidatePath("/app/billing");
+}
