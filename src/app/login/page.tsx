@@ -45,6 +45,9 @@ export default async function LoginPage({
             Continue
           </button>
         </form>
+        <p className="muted" style={{ fontSize: "0.85rem" }}>
+          <a href="/forgot-password">Forgot password?</a>
+        </p>
         {showDemoHints ? (
           <p className="muted" style={{ fontSize: "0.85rem" }}>
             Demo: admin@demo-lending.local / admin123

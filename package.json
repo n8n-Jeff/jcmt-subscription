@@ -10,6 +10,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "trial:pass": "tsx scripts/trial-pass.ts",
+    "password:reset": "tsx scripts/reset-password.ts",
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:push": "prisma db push",

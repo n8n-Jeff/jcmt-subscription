@@ -43,10 +43,18 @@ npm run dev
 - Collector picker (saved onto daily collection rows)
 - Print view at `/app/collection/print`
 
-## Blocked on user (morning)
+## Password reset (added)
 
-1. Set real `GCASH_NUMBER` / `GCASH_NAME` on Hostinger Web App env (still placeholder — no real number in workspace)
-2. Optional: rotate `SESSION_SECRET` if it was ever shared in a screenshot
-3. Later version: Accounting + Bank (explicitly out of v1)
+- `/forgot-password` + `/reset-password?token=…`
+- Optional `RESEND_API_KEY` email; otherwise reset link is written to Hostinger **Runtime logs**
+- Emergency CLI: `npm run password:reset -- email@x.com 'NewPass123'`
 
-See **OVERNIGHT_LOG.md** for the full overnight report.
+## Still open
+
+1. Optional: add `RESEND_API_KEY` / `RESET_EMAIL_FROM` on Hostinger for real reset emails
+2. Later version: Accounting + Bank (explicitly out of v1)
+
+See **OVERNIGHT_LOG.md** for the prior overnight report.
+
+**Immediate login:** seed accounts still accept `admin123` —
+`owner@jcmt-subscription.local` (platform) and `admin@demo-lending.local` (tenant).
