@@ -26,12 +26,21 @@ export default async function CashPage() {
 
   return (
     <div className="stack">
-      <div>
-        <h1>Cash register</h1>
-        <p className="muted">
-          Simple IN/OUT log for day-to-day cash. Not Bank deposits or Accounting
-          GL.
-        </p>
+      <div className="page-header">
+        <div>
+          <div className="hero-mark">Cash</div>
+          <h1>Cash register</h1>
+          <p className="muted" style={{ margin: 0 }}>
+            Simple IN/OUT log for day-to-day cash. Not Bank or Accounting GL.
+          </p>
+        </div>
+        {!readOnly ? (
+          <div className="actions">
+            <a className="btn btn-primary" href="#add-entry">
+              Add entry
+            </a>
+          </div>
+        ) : null}
       </div>
 
       <div className="row">
@@ -52,7 +61,7 @@ export default async function CashPage() {
       </div>
 
       {!readOnly ? (
-        <div className="card">
+        <div className="card" id="add-entry">
           <h2>Add entry</h2>
           <form action={createCashEntryAction} className="form-grid">
             <label className="field">

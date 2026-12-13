@@ -67,18 +67,21 @@ export default async function CollectionPage({
 
   return (
     <div className="stack">
-      <div className="row" style={{ justifyContent: "space-between", alignItems: "start" }}>
+      <div className="page-header">
         <div>
+          <div className="hero-mark">Collection</div>
           <h1>Daily collection sheet</h1>
-          <p className="muted">
-            Status buckets vs sheet date (same rules as JCMT). Saves update loan
-            totals only — no GL postings in v1.
+          <p className="muted" style={{ margin: 0 }}>
+            Status buckets vs sheet date. Saves update loan totals only — no GL
+            in v1.
           </p>
         </div>
         {printHref ? (
-          <Link className="btn" href={printHref} target="_blank">
-            Print view
-          </Link>
+          <div className="actions">
+            <Link className="btn btn-primary" href={printHref} target="_blank">
+              Print view
+            </Link>
+          </div>
         ) : null}
       </div>
 

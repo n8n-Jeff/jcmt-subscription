@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireOrgUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { computeLoanFigures, manilaTodayYmd } from "@/domain/lending";
@@ -43,12 +44,22 @@ export default async function ChartsPage() {
 
   return (
     <div className="stack">
-      <div>
-        <h1>Charts & KPIs</h1>
-        <p className="muted">
-          Lightweight status counts vs Manila today. Full Accounting reports
-          deferred.
-        </p>
+      <div className="page-header">
+        <div>
+          <div className="hero-mark">KPIs</div>
+          <h1>Charts &amp; KPIs</h1>
+          <p className="muted" style={{ margin: 0 }}>
+            Lightweight status counts vs Manila today. Full Accounting deferred.
+          </p>
+        </div>
+        <div className="actions">
+          <Link className="btn" href="/app/loans">
+            Loans
+          </Link>
+          <Link className="btn btn-primary" href="/app/collection">
+            Collection
+          </Link>
+        </div>
       </div>
       <div className="row">
         <div className="card" style={{ flex: 1 }}>

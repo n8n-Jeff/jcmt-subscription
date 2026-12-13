@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { saveCollectionSheetAction } from "./actions";
 
@@ -202,7 +203,12 @@ export function CollectionSheetForm({
                   <tr key={row.id}>
                     <td data-label="Client">{row.clientName}</td>
                     <td data-label="JCMT No">
-                      {row.jcmtNo}
+                      <Link
+                        href={`/app/loans/${row.id}`}
+                        style={{ color: "var(--primary-teal)", fontWeight: 650 }}
+                      >
+                        {row.jcmtNo}
+                      </Link>
                       <input type="hidden" name="loanId" value={row.id} />
                     </td>
                     <td data-label="Due">{row.dueDate}</td>

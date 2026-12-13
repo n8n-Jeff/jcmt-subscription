@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireOrgUser, isReadOnly } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createClientAction } from "./actions";
@@ -20,13 +21,25 @@ export default async function ClientsPage() {
 
   return (
     <div className="stack">
-      <div>
-        <h1>Clients</h1>
-        <p className="muted">Tenant-scoped client master list.</p>
+      <div className="page-header">
+        <div>
+          <div className="hero-mark">Clients</div>
+          <h1>Client master</h1>
+          <p className="muted" style={{ margin: 0 }}>
+            Tenant-scoped borrowers. Open a row for loan history.
+          </p>
+        </div>
+        {!readOnly ? (
+          <div className="actions">
+            <a className="btn btn-primary" href="#add-client">
+              Add client
+            </a>
+          </div>
+        ) : null}
       </div>
 
       {!readOnly ? (
-        <div className="card">
+        <div className="card" id="add-client">
           <h2>Add client</h2>
           <form action={createClientAction} className="form-grid">
             <label className="field">
@@ -74,12 +87,26 @@ export default async function ClientsPage() {
           <tbody>
             {clients.map((c) => (
               <tr key={c.id}>
-                <td>{c.name}</td>
+                <td>
+                  <Link
+                    href={`/app/clients/${c.id}`}
+                    style={{ color: "var(--primary-teal)", fontWeight: 650 }}
+                  >
+                    {c.name}
+                  </Link>
+                </td>
                 <td>{c.area?.name ?? "—"}</td>
                 <td>{c.contactNumber ?? "—"}</td>
                 <td>{c._count.loans}</td>
               </tr>
             ))}
+            {clients.length === 0 ? (
+              <tr>
+                <td colSpan={4} className="muted">
+                  No clients yet.
+                </td>
+              </tr>
+            ) : null}
           </tbody>
         </table>
       </div>

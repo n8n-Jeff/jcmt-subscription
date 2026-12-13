@@ -87,15 +87,25 @@ export default async function LoansPage({
 
   return (
     <div className="stack">
-      <div>
-        <h1>Loans</h1>
-        <p className="muted">
-          Live status vs Manila today ({today}) using centralized formulas.
-        </p>
+      <div className="page-header">
+        <div>
+          <div className="hero-mark">Loans</div>
+          <h1>Loan book</h1>
+          <p className="muted" style={{ margin: 0 }}>
+            Live status vs Manila today ({today}). Open a JCMT No for the ledger.
+          </p>
+        </div>
+        {!readOnly ? (
+          <div className="actions">
+            <a className="btn btn-primary" href="#add-loan">
+              Add loan
+            </a>
+          </div>
+        ) : null}
       </div>
 
       {!readOnly ? (
-        <div className="card">
+        <div className="card" id="add-loan">
           <h2>Add loan</h2>
           <form action={createLoanAction} className="form-grid">
             <label className="field">
@@ -190,8 +200,19 @@ export default async function LoansPage({
           <tbody>
             {visible.map(({ loan, live }) => (
               <tr key={loan.id}>
-                <td>{loan.jcmtNo}</td>
-                <td>{loan.client.name}</td>
+                <td>
+                  <Link
+                    href={`/app/loans/${loan.id}`}
+                    style={{ color: "var(--primary-teal)", fontWeight: 650 }}
+                  >
+                    {loan.jcmtNo}
+                  </Link>
+                </td>
+                <td>
+                  <Link href={`/app/clients/${loan.clientId}`}>
+                    {loan.client.name}
+                  </Link>
+                </td>
                 <td>{loan.area?.name ?? "—"}</td>
                 <td>{loan.dueDate.toISOString().slice(0, 10)}</td>
                 <td className="money">{money(live.totalReceivable)}</td>

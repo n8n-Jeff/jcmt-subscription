@@ -50,12 +50,22 @@ export default async function SetupPage({
 
   return (
     <div className="stack">
-      <div>
-        <h1>Setup</h1>
-        <p className="muted">
-          Areas, collectors, and workspace users. Plan limits: {areas.length}/
-          {maxAreas} areas · {members.length}/{maxUsers} users.
-        </p>
+      <div className="page-header">
+        <div>
+          <div className="hero-mark">Setup</div>
+          <h1>Workspace setup</h1>
+          <p className="muted" style={{ margin: 0 }}>
+            Areas, collectors, and users. Limits: {areas.length}/{maxAreas} areas
+            · {members.length}/{maxUsers} users.
+          </p>
+        </div>
+        {canWrite ? (
+          <div className="actions">
+            <a className="btn btn-primary" href="#add-area">
+              Add area
+            </a>
+          </div>
+        ) : null}
       </div>
 
       {params.error ? (
@@ -69,7 +79,7 @@ export default async function SetupPage({
         </div>
       ) : null}
 
-      <div className="card">
+      <div className="card" id="add-area">
         <h2>Areas</h2>
         {canWrite ? (
           <form action={createAreaAction} className="row" style={{ marginBottom: "1rem" }}>

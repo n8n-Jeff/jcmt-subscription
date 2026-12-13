@@ -33,6 +33,7 @@ enum SubscriptionStatus {
 enum InvoiceKind {
   SETUP_FEE
   MONTHLY
+  UPGRADE
 }
 
 enum InvoiceStatus {
@@ -144,6 +145,8 @@ model Invoice {
   status           InvoiceStatus @default(DUE)
   amountPhp        Float
   description      String
+  /// When kind is UPGRADE, the Plan.id to switch to after mark-paid.
+  targetPlanId     String?
   gcashReference   String?
   submittedAt      DateTime?
   paidAt           DateTime?

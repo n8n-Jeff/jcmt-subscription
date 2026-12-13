@@ -23,11 +23,14 @@ export default async function AdminPage() {
 
   return (
     <div className="stack">
-      <div>
-        <h1>Platform admin</h1>
-        <p className="muted">
-          Confirm GCash payments manually. Suspend tenants that fall behind.
-        </p>
+      <div className="page-header">
+        <div>
+          <div className="hero-mark">Admin</div>
+          <h1>Platform admin</h1>
+          <p className="muted" style={{ margin: 0 }}>
+            Confirm GCash payments manually. Suspend tenants that fall behind.
+          </p>
+        </div>
       </div>
 
       <div className="card table-wrap">

@@ -68,3 +68,16 @@ export function gcashConfig() {
     isPlaceholder: number === GCASH_PLACEHOLDER_NUMBER || !process.env.GCASH_NUMBER,
   };
 }
+
+/**
+ * Upgrade invoice amount: difference in setup fees (Growth − current),
+ * floored at Growth monthly price so upgrades are never free.
+ */
+export function upgradeAmountPhp(
+  currentSetupFeePhp: number,
+  targetSetupFeePhp: number,
+  targetMonthlyPricePhp: number
+): number {
+  const delta = targetSetupFeePhp - currentSetupFeePhp;
+  return Math.max(delta, targetMonthlyPricePhp);
+}

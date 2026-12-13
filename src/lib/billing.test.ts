@@ -4,6 +4,7 @@ import {
   effectiveSubscriptionStatus,
   gcashConfig,
   subscriptionAllowsWrites,
+  upgradeAmountPhp,
 } from "./billing";
 
 describe("subscriptionAllowsWrites", () => {
@@ -54,5 +55,15 @@ describe("gcashConfig", () => {
     else delete process.env.GCASH_NUMBER;
     if (prevName !== undefined) process.env.GCASH_NAME = prevName;
     else delete process.env.GCASH_NAME;
+  });
+});
+
+describe("upgradeAmountPhp", () => {
+  it("uses setup fee delta when larger than target monthly", () => {
+    expect(upgradeAmountPhp(15000, 25000, 4999)).toBe(10000);
+  });
+
+  it("floors at target monthly when delta is small", () => {
+    expect(upgradeAmountPhp(24000, 25000, 4999)).toBe(4999);
   });
 });

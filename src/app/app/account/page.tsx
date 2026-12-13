@@ -11,12 +11,15 @@ export default async function AccountPage({
 
   return (
     <div className="stack">
-      <div>
-        <h1>Account</h1>
-        <p className="muted">
-          {user.fullName} · {user.email}
-          {user.organizationName ? ` · ${user.organizationName}` : ""}
-        </p>
+      <div className="page-header">
+        <div>
+          <div className="hero-mark">Account</div>
+          <h1>Your account</h1>
+          <p className="muted" style={{ margin: 0 }}>
+            {user.fullName} · {user.email}
+            {user.organizationName ? ` · ${user.organizationName}` : ""}
+          </p>
+        </div>
       </div>
 
       <div className="card stack" style={{ maxWidth: 480 }}>

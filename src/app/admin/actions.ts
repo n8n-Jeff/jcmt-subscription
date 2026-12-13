@@ -36,17 +36,34 @@ export async function confirmInvoicePaidAction(formData: FormData) {
   const periodEnd = new Date();
   periodEnd.setMonth(periodEnd.getMonth() + 1);
 
+  const subUpdate: {
+    status: "ACTIVE";
+    currentPeriodStart: Date;
+    currentPeriodEnd: Date;
+    planId?: string;
+  } = {
+    status: "ACTIVE",
+    currentPeriodStart: periodStart,
+    currentPeriodEnd: periodEnd,
+  };
+
+  if (invoice.kind === "UPGRADE" && invoice.targetPlanId) {
+    const target = await prisma.plan.findUnique({
+      where: { id: invoice.targetPlanId },
+    });
+    if (target) {
+      subUpdate.planId = target.id;
+    }
+  }
+
   await prisma.subscription.update({
     where: { organizationId: invoice.organizationId },
-    data: {
-      status: "ACTIVE",
-      currentPeriodStart: periodStart,
-      currentPeriodEnd: periodEnd,
-    },
+    data: subUpdate,
   });
 
   revalidatePath("/admin");
   revalidatePath("/app/billing");
+  revalidatePath("/app/setup");
 }
 
 export async function suspendOrgAction(formData: FormData) {
