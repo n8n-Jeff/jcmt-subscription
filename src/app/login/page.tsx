@@ -45,8 +45,10 @@ export default async function LoginPage({
             Continue
           </button>
         </form>
-        <p className="muted" style={{ fontSize: "0.85rem" }}>
-          <a href="/forgot-password">Forgot password?</a>
+        <p className="muted" style={{ fontSize: "0.85rem", margin: 0 }}>
+          <a href="/forgot-password" style={{ color: "var(--primary-teal)", fontWeight: 650 }}>
+            Forgot password?
+          </a>
         </p>
         {showDemoHints ? (
           <p className="muted" style={{ fontSize: "0.85rem" }}>

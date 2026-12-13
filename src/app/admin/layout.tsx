@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
-import { TopNav } from "@/components/TopNav";
+import { AppShell } from "@/components/AppShell";
 
 export default async function AdminLayout({
   children,
@@ -11,10 +11,5 @@ export default async function AdminLayout({
   if (!user) redirect("/login");
   if (!user.isSuperAdmin) redirect("/app");
 
-  return (
-    <>
-      <TopNav user={user} />
-      <main className="shell">{children}</main>
-    </>
-  );
+  return <AppShell user={user}>{children}</AppShell>;
 }

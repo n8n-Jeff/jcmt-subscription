@@ -1,9 +1,17 @@
+/**
+ * Legacy top nav — authenticated pages now use AppShell.
+ * Kept for any print/edge surfaces that still import it.
+ */
 import Link from "next/link";
 import type { SessionUser } from "@/lib/auth";
-import { effectiveRole } from "@/lib/auth";
+
+function roleLabel(user: SessionUser): string {
+  if (user.isSuperAdmin) return "SUPER_ADMIN";
+  return user.membershipRole ?? user.role;
+}
 
 export function TopNav({ user }: { user: SessionUser }) {
-  const role = effectiveRole(user);
+  const role = roleLabel(user);
   return (
     <header className="topnav">
       <div className="topnav-brand">

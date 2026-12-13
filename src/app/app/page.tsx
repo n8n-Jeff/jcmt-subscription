@@ -111,13 +111,20 @@ export default async function AppHomePage() {
 
   return (
     <div className="stack">
-      <div>
-        <div className="hero-mark">Workspace</div>
-        <h1>Welcome, {user.fullName}</h1>
-        <p className="muted">
-          Manila {today}. {areas} area{areas === 1 ? "" : "s"} · {collectors}{" "}
-          active collector{collectors === 1 ? "" : "s"}.
-        </p>
+      <div className="page-header">
+        <div>
+          <div className="hero-mark">Workspace</div>
+          <h1>Welcome, {user.fullName}</h1>
+          <p className="muted" style={{ margin: 0 }}>
+            Manila {today}. {areas} area{areas === 1 ? "" : "s"} · {collectors}{" "}
+            active collector{collectors === 1 ? "" : "s"}.
+          </p>
+        </div>
+        <div className="actions">
+          <Link href="/app/collection" className="btn btn-primary">
+            Open collection
+          </Link>
+        </div>
       </div>
 
       {!gate.canWrite ? (

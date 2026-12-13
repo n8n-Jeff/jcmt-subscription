@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
-import { TopNav } from "@/components/TopNav";
+import { AppShell } from "@/components/AppShell";
 
 export default async function AppLayout({
   children,
@@ -10,10 +10,5 @@ export default async function AppLayout({
   const user = await getSessionUser();
   if (!user) redirect("/login");
 
-  return (
-    <>
-      <TopNav user={user} />
-      <main className="shell">{children}</main>
-    </>
-  );
+  return <AppShell user={user}>{children}</AppShell>;
 }

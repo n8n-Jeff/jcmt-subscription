@@ -49,9 +49,13 @@ function StatCard({
 }) {
   return (
     <div className="card dash-stat">
-      <div className="muted">{label}</div>
-      <h2 className="dash-stat-value">{value}</h2>
-      {href ? <Link href={href}>{hrefLabel ?? "Open →"}</Link> : null}
+      <div className="muted" style={{ fontSize: "0.82rem", fontWeight: 650 }}>
+        {label}
+      </div>
+      <div className="dash-stat-value">{value}</div>
+      {href ? (
+        <Link href={href}>{hrefLabel ?? "Open →"}</Link>
+      ) : null}
     </div>
   );
 }
