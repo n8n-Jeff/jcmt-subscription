@@ -9,6 +9,13 @@ export default async function AppLayout({
 }) {
   const user = await getSessionUser();
   if (!user) redirect("/login");
+  if (!user.organizationId) {
+    if (user.isSuperAdmin) redirect("/admin");
+    redirect(
+      "/login?error=" +
+        encodeURIComponent("This account is not in a workspace.")
+    );
+  }
 
   return <AppShell user={user}>{children}</AppShell>;
 }

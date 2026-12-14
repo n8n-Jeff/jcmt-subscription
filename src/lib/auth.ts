@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { createHash, randomBytes } from "crypto";
 import bcrypt from "bcryptjs";
 import { prisma } from "./prisma";
@@ -118,19 +119,20 @@ export function isReadOnly(user: SessionUser): boolean {
 
 export async function requireUser(): Promise<SessionUser> {
   const user = await getSessionUser();
-  if (!user) {
-    throw new Error("UNAUTHORIZED");
-  }
+  if (!user) redirect("/login");
   return user;
 }
 
-export async function requireOrgUser(): Promise<SessionUser & { organizationId: string }> {
+export async function requireOrgUser(): Promise<
+  SessionUser & { organizationId: string }
+> {
   const user = await requireUser();
-  if (!user.organizationId && !user.isSuperAdmin) {
-    throw new Error("NO_ORGANIZATION");
-  }
   if (!user.organizationId) {
-    throw new Error("NO_ORGANIZATION");
+    if (user.isSuperAdmin) redirect("/admin");
+    redirect(
+      "/login?error=" +
+        encodeURIComponent("This account is not in a workspace.")
+    );
   }
   return user as SessionUser & { organizationId: string };
 }

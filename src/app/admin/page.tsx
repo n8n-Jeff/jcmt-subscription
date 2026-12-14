@@ -29,6 +29,8 @@ export default async function AdminPage() {
           <h1>Platform admin</h1>
           <p className="muted" style={{ margin: 0 }}>
             Confirm GCash payments manually. Suspend tenants that fall behind.
+            Clients, loans, and collection live in a workspace login — sign out
+            and use the tenant admin.
           </p>
         </div>
       </div>

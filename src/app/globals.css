@@ -147,6 +147,17 @@ a:hover {
   gap: 0.25rem;
 }
 
+.app-nav-note {
+  margin: 0.35rem 0.55rem 0.85rem;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: rgba(232, 245, 242, 0.78);
+}
+
+.app-shell.is-collapsed .app-nav-note {
+  display: none;
+}
+
 .app-nav-group {
   margin-top: 0.85rem;
   margin-bottom: 0.35rem;

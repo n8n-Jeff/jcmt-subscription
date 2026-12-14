@@ -401,6 +401,8 @@ export function AppShell({
         </div>
 
         <nav className="app-sidebar-nav">
+          {user.organizationId ? (
+            <>
           <div className="app-nav-group">Operations</div>
           {ops.map((item) => {
             const active = isActive(pathname, item.href, item.match);
@@ -466,9 +468,22 @@ export function AppShell({
               </Link>
             );
           })}
+            </>
+          ) : (
+            <p className="app-nav-note">
+              Platform account. Sign out and use the workspace admin to open
+              clients, loans, and collection.
+            </p>
+          )}
 
           <div className="app-nav-group">Workspace</div>
-          {workspace.map((item) => (
+          {workspace
+            .filter((item) =>
+              user.organizationId
+                ? true
+                : item.href === "/admin" || item.href === "/app/account"
+            )
+            .map((item) => (
             <Link
               key={item.href}
               href={item.href}
