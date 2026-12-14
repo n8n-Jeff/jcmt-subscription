@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireOrgUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { manilaTodayYmd, toYmd } from "@/domain/lending";
+import { toYmd } from "@/domain/lending";
 import { CollectionSubnav } from "@/components/CollectionSubnav";
 
 function money(n: number) {
@@ -25,7 +25,6 @@ export default async function DailyCollectionEntriesPage({
 }) {
   const user = await requireOrgUser();
   const params = await searchParams;
-  const today = manilaTodayYmd();
 
   const [areas, collectors] = await Promise.all([
     prisma.area.findMany({
@@ -39,20 +38,22 @@ export default async function DailyCollectionEntriesPage({
   ]);
 
   const date = params.date?.trim() || "";
-  const dateFrom = params.dateFrom?.trim() || (date ? "" : today);
-  const dateTo = params.dateTo?.trim() || (date ? "" : today);
+  const dateFrom = params.dateFrom?.trim() || "";
+  const dateTo = params.dateTo?.trim() || "";
   const areaId = params.areaId?.trim() || "";
   const collectorId = params.collectorId?.trim() || "";
   const q = params.q?.trim() || "";
 
   const dateFilter = date
     ? { collectionDate: new Date(date) }
-    : {
-        collectionDate: {
-          gte: new Date(dateFrom || today),
-          lte: new Date(dateTo || today),
-        },
-      };
+    : dateFrom || dateTo
+      ? {
+          collectionDate: {
+            ...(dateFrom ? { gte: new Date(dateFrom) } : {}),
+            ...(dateTo ? { lte: new Date(dateTo) } : {}),
+          },
+        }
+      : {};
 
   const rows = await prisma.dailyCollection.findMany({
     where: {
@@ -113,7 +114,10 @@ export default async function DailyCollectionEntriesPage({
         <div className="collection-summary-item">
           <span className="collection-summary-label">Range</span>
           <strong className="collection-summary-value">
-            {date || `${dateFrom || "…"} → ${dateTo || "…"}`}
+            {date ||
+              (dateFrom || dateTo
+                ? `${dateFrom || "…"} → ${dateTo || "…"}`
+                : "All recent")}
           </strong>
         </div>
       </div>
@@ -125,11 +129,11 @@ export default async function DailyCollectionEntriesPage({
         </label>
         <label className="field">
           From
-          <input type="date" name="dateFrom" defaultValue={date ? "" : dateFrom} />
+          <input type="date" name="dateFrom" defaultValue={dateFrom} />
         </label>
         <label className="field">
           To
-          <input type="date" name="dateTo" defaultValue={date ? "" : dateTo} />
+          <input type="date" name="dateTo" defaultValue={dateTo} />
         </label>
         <label className="field">
           Area

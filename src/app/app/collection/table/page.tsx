@@ -42,7 +42,15 @@ export default async function CollectionTablePage({
     }),
   ]);
 
-  const areaId = params.areaId?.trim() || areas[0]?.id || "";
+  const latest = params.areaId
+    ? null
+    : await prisma.dailyCollection.findFirst({
+        where: { organizationId: user.organizationId },
+        orderBy: { collectionDate: "desc" },
+        select: { areaId: true },
+      });
+  const areaId =
+    params.areaId?.trim() || latest?.areaId || areas[0]?.id || "";
   const dateFrom = params.dateFrom?.trim() || "";
   const dateTo = params.dateTo?.trim() || "";
   const collectorId = params.collectorId?.trim() || "";

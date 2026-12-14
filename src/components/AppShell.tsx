@@ -268,6 +268,16 @@ function IconMenu() {
   );
 }
 
+function filterPageTables(query: string) {
+  const needle = query.trim().toLowerCase();
+  document
+    .querySelectorAll<HTMLTableRowElement>("main table tbody tr")
+    .forEach((row) => {
+      const text = (row.textContent || "").toLowerCase();
+      row.style.display = !needle || text.includes(needle) ? "" : "none";
+    });
+}
+
 function isActive(
   pathname: string,
   href: string,
@@ -304,6 +314,11 @@ export function AppShell({
 
   useEffect(() => {
     setMobileOpen(false);
+    const input = document.getElementById(
+      "app-global-search"
+    ) as HTMLInputElement | null;
+    if (input) input.value = "";
+    filterPageTables("");
   }, [pathname]);
 
   useEffect(() => {
@@ -358,22 +373,6 @@ export function AppShell({
 
   if (user.isSuperAdmin) {
     workspace.push({ href: "/admin", label: "Admin", icon: <IconAdmin /> });
-  }
-
-  function focusPageSearch() {
-    const candidates = Array.from(
-      document.querySelectorAll<HTMLInputElement>(
-        'main input[type="search"], main input[name="q"], main input[name="search"], main input[placeholder*="earch" i]'
-      )
-    );
-    const target = candidates.find((el) => el.offsetParent !== null);
-    if (target) {
-      target.focus();
-      target.select();
-      return;
-    }
-    const bar = document.getElementById("app-global-search") as HTMLInputElement | null;
-    bar?.focus();
   }
 
   const shellClass = [
@@ -529,11 +528,11 @@ export function AppShell({
               type="search"
               placeholder="Search this page…"
               aria-label="Search this page"
-              onFocus={focusPageSearch}
+              onInput={(e) => filterPageTables(e.currentTarget.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
-                  focusPageSearch();
+                  filterPageTables(e.currentTarget.value);
                 }
               }}
             />
