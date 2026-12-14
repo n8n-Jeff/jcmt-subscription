@@ -1,6 +1,7 @@
 import { PrismaClient, PlanCode, UserRole } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { computeLoanFigures } from "../src/domain/lending";
+import { syncOrganizationBooks } from "../src/lib/books";
 
 const prisma = new PrismaClient();
 
@@ -226,6 +227,8 @@ async function main() {
       });
     }
   }
+
+  await syncOrganizationBooks(org.id);
 
   console.log("Seed complete");
   console.log("Super admin: owner@jcmt-subscription.local / admin123");

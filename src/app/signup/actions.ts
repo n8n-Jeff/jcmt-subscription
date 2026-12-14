@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { PlanCode, UserRole } from "@prisma/client";
 import { createSession, hashPassword } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { ensureChart } from "@/lib/books";
 
 function slugify(input: string) {
   return input
@@ -91,6 +92,7 @@ export async function signupAction(formData: FormData) {
     include: { memberships: true },
   });
 
+  await ensureChart(org.id);
   const userId = org.memberships[0]?.userId;
   if (userId) await createSession(userId);
   redirect("/app/billing");

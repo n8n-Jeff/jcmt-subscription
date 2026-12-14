@@ -202,6 +202,10 @@ export default async function LoansPage({
               </select>
             </label>
             <label className="field">
+              Service charge
+              <input name="serviceCharge" type="number" step="0.01" defaultValue="0" />
+            </label>
+            <label className="field">
               Additional interest
               <input
                 name="additionalInterest"

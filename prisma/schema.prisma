@@ -61,6 +61,11 @@ model Organization {
   collections   DailyCollection[]
   assignments   CollectorAssignment[]
   cashEntries   CashEntry[]
+  accounts      Account[]
+  journalEntries JournalEntry[]
+  accountingPeriods AccountingPeriod[]
+  bills         Bill[]
+  billPayments  BillPayment[]
 }
 
 model User {
@@ -171,6 +176,8 @@ model Area {
   collections  DailyCollection[]
   assignments  CollectorAssignment[]
   cashEntries  CashEntry[]
+  journalEntries JournalEntry[]
+  bills        Bill[]
 
   @@unique([organizationId, name])
 }
@@ -233,6 +240,7 @@ model Loan {
   termMonths           Int      @default(2)
   interestAmount       Float    @default(0)
   additionalInterest   Float    @default(0)
+  serviceCharge        Float    @default(0)
   totalReceivable      Float    @default(0)
   dailyPayment         Float    @default(0)
   totalPayment         Float    @default(0)
@@ -270,7 +278,7 @@ model DailyCollection {
   @@index([loanId, collectionDate])
 }
 
-/// Simple cash register lines (v1 — not Bank/Accounting GL)
+/// Day-to-day cash that is not a collection. Each row also posts to the journal.
 model CashEntry {
   id             String   @id @default(cuid())
   organizationId String
@@ -285,4 +293,119 @@ model CashEntry {
   area         Area?        @relation(fields: [areaId], references: [id])
 
   @@index([organizationId, entryDate])
+}
+
+enum AccountType {
+  BANK_CASH
+  CURRENT_ASSET
+  CURRENT_LIABILITY
+  EQUITY
+  INCOME
+  COST
+  EXPENSE
+}
+
+enum JournalSource {
+  LOAN_RELEASE
+  COLLECTION
+  CASH
+  BILL
+  BILL_PAYMENT
+  MANUAL
+  OPENING
+  EARNED_RESIDUAL
+}
+
+model Account {
+  id             String      @id @default(cuid())
+  organizationId String
+  code           String
+  name           String
+  type           AccountType
+  /// Positive amount on the account's normal side, before journal activity.
+  openingBalance Float       @default(0)
+  active         Boolean     @default(true)
+  createdAt      DateTime    @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  lines        JournalLine[]
+
+  @@unique([organizationId, code])
+}
+
+model JournalEntry {
+  id             String        @id @default(cuid())
+  organizationId String
+  entryDate      DateTime
+  memo           String
+  source         JournalSource
+  sourceKey      String
+  areaId         String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  area         Area?         @relation(fields: [areaId], references: [id])
+  lines        JournalLine[]
+
+  @@unique([organizationId, sourceKey])
+  @@index([organizationId, entryDate])
+}
+
+model JournalLine {
+  id        String @id @default(cuid())
+  entryId   String
+  accountId String
+  debit     Float  @default(0)
+  credit    Float  @default(0)
+
+  entry   JournalEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  account Account      @relation(fields: [accountId], references: [id])
+
+  @@index([entryId])
+  @@index([accountId])
+}
+
+model AccountingPeriod {
+  id             String   @id @default(cuid())
+  organizationId String
+  year           Int
+  month          Int
+  lockedAt       DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, year, month])
+}
+
+model Bill {
+  id             String   @id @default(cuid())
+  organizationId String
+  areaId         String?
+  billDate       DateTime
+  payee          String
+  description    String
+  amount         Float
+  expenseCode    String
+  createdAt      DateTime @default(now())
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  area         Area?         @relation(fields: [areaId], references: [id])
+  payments     BillPayment[]
+
+  @@index([organizationId, billDate])
+}
+
+model BillPayment {
+  id             String   @id @default(cuid())
+  organizationId String
+  billId         String
+  paidDate       DateTime
+  amount         Float
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  bill         Bill         @relation(fields: [billId], references: [id], onDelete: Cascade)
+
+  @@index([billId])
 }

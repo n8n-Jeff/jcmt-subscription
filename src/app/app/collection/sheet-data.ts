@@ -54,6 +54,7 @@ export async function loadCollectionSheetRows(
         status: live.status,
         statusKey: statusCssKey(live.status),
         existingAmount: loan.collections[0]?.amount ?? 0,
+        existingShortOver: loan.collections[0]?.shortOver ?? 0,
         collectorId: loan.collections[0]?.collectorId ?? null,
       };
     })

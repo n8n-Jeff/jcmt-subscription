@@ -31,7 +31,7 @@ export default async function CashPage() {
           <div className="hero-mark">Cash</div>
           <h1>Cash register</h1>
           <p className="muted" style={{ margin: 0 }}>
-            Simple IN/OUT log for day-to-day cash. Not Bank or Accounting GL.
+            Cash the owner puts in or takes out. Each line posts to the books. Collections stay on the collection sheet.
           </p>
         </div>
         {!readOnly ? (

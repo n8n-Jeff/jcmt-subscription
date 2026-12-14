@@ -15,6 +15,7 @@ type Row = {
   status: string;
   statusKey: string;
   existingAmount: number;
+  existingShortOver: number;
 };
 
 const STATUS_ORDER = [
@@ -55,6 +56,13 @@ export function CollectionSheetForm({
     const init: Record<string, string> = {};
     for (const r of rows) {
       init[r.id] = r.existingAmount ? String(r.existingAmount) : "";
+    }
+    return init;
+  });
+  const [shorts, setShorts] = useState<Record<string, string>>(() => {
+    const init: Record<string, string> = {};
+    for (const r of rows) {
+      init[r.id] = r.existingShortOver ? String(r.existingShortOver) : "";
     }
     return init;
   });
@@ -196,6 +204,7 @@ export function CollectionSheetForm({
                   <th className="money">Balance</th>
                   <th className="money">Daily</th>
                   <th className="money">Collect</th>
+                  <th className="money">Short / over</th>
                 </tr>
               </thead>
               <tbody>
@@ -235,6 +244,24 @@ export function CollectionSheetForm({
                           }))
                         }
                         disabled={!canWrite || row.status === "FULLY PAID"}
+                        style={{ width: 110, textAlign: "right" }}
+                      />
+                    </td>
+                    <td className="money" data-label="Short / over">
+                      <input
+                        name={`shortOver_${row.id}`}
+                        type="number"
+                        step="0.01"
+                        inputMode="decimal"
+                        value={shorts[row.id] ?? ""}
+                        onChange={(e) =>
+                          setShorts((prev) => ({
+                            ...prev,
+                            [row.id]: e.target.value,
+                          }))
+                        }
+                        disabled={!canWrite || row.status === "FULLY PAID"}
+                        title="Positive is a short. Negative is an over."
                         style={{ width: 110, textAlign: "right" }}
                       />
                     </td>

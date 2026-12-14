@@ -107,6 +107,23 @@ function IconCollection() {
   );
 }
 
+function IconBooks() {
+  return (
+    <svg className="app-nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M5 5.5h6.5A2.5 2.5 0 0 1 14 8v11H7.5A2.5 2.5 0 0 0 5 21.5v-16Z"
+        stroke="currentColor"
+        strokeWidth="1.8"
+      />
+      <path
+        d="M19 5.5h-6.5A2.5 2.5 0 0 0 10 8v11h6.5A2.5 2.5 0 0 1 19 21.5v-16Z"
+        stroke="currentColor"
+        strokeWidth="1.8"
+      />
+    </svg>
+  );
+}
+
 function IconCash() {
   return (
     <svg className="app-nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden>
@@ -362,6 +379,23 @@ export function AppShell({
       ],
     },
     { href: "/app/cash", label: "Cash", icon: <IconCash /> },
+    {
+      href: "/app/accounting",
+      label: "Accounting",
+      icon: <IconBooks />,
+      match: (p) => p.startsWith("/app/accounting") || p.startsWith("/app/reports"),
+      children: [
+        {
+          href: "/app/accounting",
+          label: "Chart of accounts",
+          match: (p) => p === "/app/accounting",
+        },
+        { href: "/app/accounting/ledger", label: "General ledger" },
+        { href: "/app/accounting/journal", label: "Journal entry" },
+        { href: "/app/accounting/bills", label: "Bills" },
+        { href: "/app/reports", label: "Reports" },
+      ],
+    },
     { href: "/app/charts", label: "KPIs", icon: <IconCharts /> },
   ];
 

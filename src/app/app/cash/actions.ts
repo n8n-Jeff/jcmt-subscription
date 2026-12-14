@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { isReadOnly, requireOrgUser } from "@/lib/auth";
 import { getOrgBillingGate } from "@/lib/billing";
 import { prisma } from "@/lib/prisma";
+import { BooksError, postCashEntry } from "@/lib/books";
 
 export async function createCashEntryAction(formData: FormData) {
   const user = await requireOrgUser();
@@ -22,7 +23,7 @@ export async function createCashEntryAction(formData: FormData) {
     throw new Error("INVALID");
   }
 
-  await prisma.cashEntry.create({
+  const entry = await prisma.cashEntry.create({
     data: {
       organizationId: user.organizationId,
       areaId,
@@ -32,6 +33,15 @@ export async function createCashEntryAction(formData: FormData) {
       entryDate: new Date(entryDate),
     },
   });
+
+  try {
+    await postCashEntry(entry);
+  } catch (error) {
+    if (error instanceof BooksError && error.message === "PERIOD_LOCKED") {
+      throw new Error("That month is closed.");
+    }
+    throw error;
+  }
 
   revalidatePath("/app/cash");
   redirect("/app/cash");

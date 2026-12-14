@@ -5,6 +5,7 @@ import { isReadOnly, requireOrgUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getOrgBillingGate } from "@/lib/billing";
 import { computeLoanFigures } from "@/domain/lending";
+import { BooksError, postCollection } from "@/lib/books";
 
 export async function saveCollectionSheetAction(formData: FormData) {
   const user = await requireOrgUser();
@@ -72,26 +73,24 @@ export async function saveCollectionSheetAction(formData: FormData) {
       },
     });
 
-    if (existing) {
-      await prisma.dailyCollection.update({
-        where: { id: existing.id },
-        data: { amount, shortOver, areaId, collectorId },
-      });
-    } else {
-      await prisma.dailyCollection.create({
-        data: {
-          organizationId: user.organizationId,
-          loanId,
-          areaId,
-          collectorId,
-          collectionDate: new Date(sheetDate),
-          amount,
-          shortOver,
-        },
-      });
-    }
+    const savedRow = existing
+      ? await prisma.dailyCollection.update({
+          where: { id: existing.id },
+          data: { amount, shortOver, areaId, collectorId },
+        })
+      : await prisma.dailyCollection.create({
+          data: {
+            organizationId: user.organizationId,
+            loanId,
+            areaId,
+            collectorId,
+            collectionDate: new Date(sheetDate),
+            amount,
+            shortOver,
+          },
+        });
 
-    // Recompute loan totals from all collections (no GL postings in v1)
+    // Recompute loan totals from all collections, then post the same row to the journal.
     const sums = await prisma.dailyCollection.aggregate({
       where: { loanId, organizationId: user.organizationId },
       _sum: { amount: true, shortOver: true },
@@ -110,7 +109,7 @@ export async function saveCollectionSheetAction(formData: FormData) {
       referenceDate: sheetDate,
     });
 
-    await prisma.loan.update({
+    const updatedLoan = await prisma.loan.update({
       where: { id: loan.id },
       data: {
         totalPayment,
@@ -122,6 +121,17 @@ export async function saveCollectionSheetAction(formData: FormData) {
         statusStored: figs.status.toLowerCase(),
       },
     });
+    try {
+      await postCollection(savedRow, updatedLoan);
+    } catch (error) {
+      if (error instanceof BooksError && error.message === "PERIOD_LOCKED") {
+        return { ok: false as const, error: "That month is closed." };
+      }
+      if (error instanceof Error && error.message.startsWith("UNBALANCED")) {
+        return { ok: false as const, error: "The entry does not balance, so it was not posted." };
+      }
+      throw error;
+    }
     saved += 1;
   }
 

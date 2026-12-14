@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createHash, randomBytes } from "crypto";
@@ -68,7 +69,7 @@ export async function destroySession(): Promise<void> {
   jar.delete(SESSION_COOKIE);
 }
 
-export async function getSessionUser(): Promise<SessionUser | null> {
+export const getSessionUser = cache(async function getSessionUser(): Promise<SessionUser | null> {
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
   if (!token) return null;
@@ -106,7 +107,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     organizationName: membership?.organization.name ?? null,
     membershipRole: membership?.role ?? null,
   };
-}
+});
 
 export function effectiveRole(user: SessionUser): UserRole {
   if (user.isSuperAdmin) return "SUPER_ADMIN";
