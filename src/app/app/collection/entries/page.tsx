@@ -99,6 +99,25 @@ export default async function DailyCollectionEntriesPage({
 
       <CollectionSubnav pathname="/app/collection/entries" />
 
+      <div className="collection-summary">
+        <div className="collection-summary-item">
+          <span className="collection-summary-label">Rows</span>
+          <strong className="collection-summary-value">{rows.length}</strong>
+        </div>
+        <div className="collection-summary-item">
+          <span className="collection-summary-label">Collected</span>
+          <strong className="collection-summary-value">
+            ₱{money(totalAmount)}
+          </strong>
+        </div>
+        <div className="collection-summary-item">
+          <span className="collection-summary-label">Range</span>
+          <strong className="collection-summary-value">
+            {date || `${dateFrom || "…"} → ${dateTo || "…"}`}
+          </strong>
+        </div>
+      </div>
+
       <form className="card form-grid" method="get">
         <label className="field">
           Single date
@@ -150,55 +169,49 @@ export default async function DailyCollectionEntriesPage({
         </div>
       </form>
 
-      <div className="card">
-        <div className="row" style={{ justifyContent: "space-between" }}>
-          <h2 style={{ margin: 0 }}>Entries ({rows.length})</h2>
-          <strong>Total ₱{money(totalAmount)}</strong>
-        </div>
-        <div className="table-wrap" style={{ marginTop: "0.75rem" }}>
-          <table className="data">
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Area</th>
-                <th>Client</th>
-                <th>JCMT No</th>
-                <th>Collector</th>
-                <th className="money">Amount</th>
+      <div className="card table-wrap">
+        <table className="data">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Area</th>
+              <th>Client</th>
+              <th>JCMT No</th>
+              <th>Collector</th>
+              <th className="money">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.id}>
+                <td>{toYmd(r.collectionDate)}</td>
+                <td>{r.area?.name ?? "—"}</td>
+                <td>{r.loan.client.name}</td>
+                <td>
+                  <Link
+                    href={`/app/loans/${r.loanId}`}
+                    style={{ color: "var(--primary-teal)", fontWeight: 650 }}
+                  >
+                    {r.loan.jcmtNo}
+                  </Link>
+                </td>
+                <td>
+                  {r.collectorId
+                    ? collectorById.get(r.collectorId) ?? "—"
+                    : "—"}
+                </td>
+                <td className="money">₱{money(r.amount)}</td>
               </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.id}>
-                  <td>{toYmd(r.collectionDate)}</td>
-                  <td>{r.area?.name ?? "—"}</td>
-                  <td>{r.loan.client.name}</td>
-                  <td>
-                    <Link
-                      href={`/app/loans/${r.loanId}`}
-                      style={{ color: "var(--primary-teal)", fontWeight: 650 }}
-                    >
-                      {r.loan.jcmtNo}
-                    </Link>
-                  </td>
-                  <td>
-                    {r.collectorId
-                      ? collectorById.get(r.collectorId) ?? "—"
-                      : "—"}
-                  </td>
-                  <td className="money">₱{money(r.amount)}</td>
-                </tr>
-              ))}
-              {rows.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="muted">
-                    No collections in this filter.
-                  </td>
-                </tr>
-              ) : null}
-            </tbody>
-          </table>
-        </div>
+            ))}
+            {rows.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="muted">
+                  No collections in this filter.
+                </td>
+              </tr>
+            ) : null}
+          </tbody>
+        </table>
       </div>
     </div>
   );

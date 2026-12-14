@@ -100,30 +100,40 @@ export default async function LoansPage({
   ) as Record<string, number>;
 
   const visible = scopedRows.filter((r) => statusFilter.match(r.live.status));
+  const dueBalance = dueFilter
+    ? scopedRows.reduce((sum, r) => sum + r.live.balance, 0)
+    : 0;
+  const dueLabel = dueFilter
+    ? new Date(`${dueFilter}T12:00:00`).toLocaleDateString("en-PH", {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      })
+    : "";
 
   return (
     <div className="stack">
       <div className="page-header">
         <div>
           <div className="hero-mark">Loans</div>
-          <h1>Loan book</h1>
+          <h1>{dueFilter ? "Due day" : "Loan book"}</h1>
           <p className="muted" style={{ margin: 0 }}>
             Live status vs Manila today ({today}). Open a JCMT No for the ledger.
-            {dueFilter ? (
-              <>
-                {" "}
-                Filtered to due <strong>{dueFilter}</strong>.
-              </>
-            ) : null}
           </p>
         </div>
         <div className="actions">
           {dueFilter ? (
-            <Link className="btn" href="/app/calendar">
-              Back to calendar
-            </Link>
+            <>
+              <Link className="btn" href="/app/calendar">
+                ← Calendar
+              </Link>
+              <Link className="btn" href="/app/loans">
+                Clear filter
+              </Link>
+            </>
           ) : null}
-          {!readOnly ? (
+          {!readOnly && !dueFilter ? (
             <a className="btn btn-primary" href="#add-loan">
               Add loan
             </a>
@@ -131,7 +141,26 @@ export default async function LoansPage({
         </div>
       </div>
 
-      {!readOnly ? (
+      {dueFilter ? (
+        <div className="due-banner">
+          <div>
+            <p className="due-banner-title">{dueLabel}</p>
+            <p className="due-banner-meta">
+              {scopedRows.length} open loan
+              {scopedRows.length === 1 ? "" : "s"} · balance ₱
+              {money(dueBalance)}
+            </p>
+          </div>
+          <Link
+            className="btn btn-primary"
+            href={`/app/collection?date=${encodeURIComponent(dueFilter)}`}
+          >
+            Open collection sheet
+          </Link>
+        </div>
+      ) : null}
+
+      {!readOnly && !dueFilter ? (
         <div className="card" id="add-loan">
           <h2>Add loan</h2>
           <form action={createLoanAction} className="form-grid">

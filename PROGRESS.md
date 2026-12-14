@@ -38,10 +38,12 @@ npm run dev
 
 ## Collection (updated)
 
+- Sidebar trio: Daily Collection, Daily Collection Entry, Collection Table
 - Default sheet date is Manila today (no longer stuck on seed date)
 - Status filter chips + search on the live sheet
 - Collector picker (saved onto daily collection rows)
 - Print view at `/app/collection/print`
+- Apple-style loan calendar + due-day loans handoff
 
 ## Password reset (added)
 

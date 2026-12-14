@@ -136,6 +136,23 @@ export default async function CollectionTablePage({
 
       <CollectionSubnav pathname="/app/collection/table" />
 
+      <div className="collection-summary">
+        <div className="collection-summary-item">
+          <span className="collection-summary-label">Area</span>
+          <strong className="collection-summary-value">
+            {areaName || "—"}
+          </strong>
+        </div>
+        <div className="collection-summary-item">
+          <span className="collection-summary-label">Days</span>
+          <strong className="collection-summary-value">{table.length}</strong>
+        </div>
+        <div className="collection-summary-item">
+          <span className="collection-summary-label">Grand total</span>
+          <strong className="collection-summary-value">₱{money(grand)}</strong>
+        </div>
+      </div>
+
       <form className="card form-grid" method="get">
         <label className="field">
           Area
@@ -182,60 +199,52 @@ export default async function CollectionTablePage({
         </div>
       </form>
 
-      <div className="card">
-        <div className="row" style={{ justifyContent: "space-between" }}>
-          <h2 style={{ margin: 0 }}>
-            {areaName || "Area"} · {table.length} day(s)
-          </h2>
-          <strong>Grand total ₱{money(grand)}</strong>
-        </div>
-        <div className="table-wrap" style={{ marginTop: "0.75rem" }}>
-          <table className="data">
-            <thead>
-              <tr>
-                <th>Reference</th>
-                <th>Date</th>
-                <th>Area</th>
-                <th>Collectors</th>
-                <th>Rows</th>
-                <th className="money">Collected</th>
-                <th />
+      <div className="card table-wrap">
+        <table className="data">
+          <thead>
+            <tr>
+              <th>Reference</th>
+              <th>Date</th>
+              <th>Area</th>
+              <th>Collectors</th>
+              <th>Rows</th>
+              <th className="money">Collected</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {table.map((r) => (
+              <tr key={`${r.ymd}-${r.areaId}`}>
+                <td>{areaRef(r.areaName, r.ymd)}</td>
+                <td>{r.ymd}</td>
+                <td>{r.areaName}</td>
+                <td>
+                  {r.collectors.size
+                    ? Array.from(r.collectors).join(", ")
+                    : "—"}
+                </td>
+                <td>{r.count}</td>
+                <td className="money">₱{money(r.amount)}</td>
+                <td>
+                  <Link
+                    className="btn btn-ghost"
+                    href={`/app/collection?date=${encodeURIComponent(r.ymd)}&areaId=${encodeURIComponent(r.areaId)}`}
+                  >
+                    Sheet →
+                  </Link>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {table.map((r) => (
-                <tr key={`${r.ymd}-${r.areaId}`}>
-                  <td>{areaRef(r.areaName, r.ymd)}</td>
-                  <td>{r.ymd}</td>
-                  <td>{r.areaName}</td>
-                  <td>
-                    {r.collectors.size
-                      ? Array.from(r.collectors).join(", ")
-                      : "—"}
-                  </td>
-                  <td>{r.count}</td>
-                  <td className="money">₱{money(r.amount)}</td>
-                  <td>
-                    <Link
-                      className="btn btn-ghost"
-                      href={`/app/collection?date=${encodeURIComponent(r.ymd)}&areaId=${encodeURIComponent(r.areaId)}`}
-                    >
-                      Sheet →
-                    </Link>
-                  </td>
-                </tr>
-              ))}
-              {table.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="muted">
-                    No collection days for this filter
-                    {areaId ? "" : " — pick an area"}.
-                  </td>
-                </tr>
-              ) : null}
-            </tbody>
-          </table>
-        </div>
+            ))}
+            {table.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="muted">
+                  No collection days for this filter
+                  {areaId ? "" : " — pick an area"}.
+                </td>
+              </tr>
+            ) : null}
+          </tbody>
+        </table>
         {!dateFrom && !dateTo ? (
           <p className="muted" style={{ marginBottom: 0, fontSize: "0.85rem" }}>
             Tip: leave From/To empty to show all dates for the area (capped).
