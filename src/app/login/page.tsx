@@ -6,9 +6,12 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<{ error?: string }>;
 }) {
-  const user = await getSessionUser();
-  if (user) redirect(user.isSuperAdmin ? "/admin" : "/app");
   const params = await searchParams;
+  const databaseDown = (params.error || "").toLowerCase().includes("database");
+  if (!databaseDown) {
+    const user = await getSessionUser();
+    if (user) redirect(user.isSuperAdmin ? "/admin" : "/app");
+  }
   const showDemoHints = process.env.SHOW_DEMO_LOGIN === "1";
 
   return (

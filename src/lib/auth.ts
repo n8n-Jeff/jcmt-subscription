@@ -69,25 +69,41 @@ export async function destroySession(): Promise<void> {
   jar.delete(SESSION_COOKIE);
 }
 
+function databaseUnreachable(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /database|P1001|P1000|P1017|Can't reach|ECONNREFUSED|ETIMEDOUT|ENOTFOUND/i.test(
+    message
+  );
+}
+
 export const getSessionUser = cache(async function getSessionUser(): Promise<SessionUser | null> {
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
   if (!token) return null;
 
-  const session = await prisma.session.findUnique({
-    where: { token: hashToken(token) },
-    include: {
-      user: {
-        include: {
-          memberships: {
-            include: { organization: true },
-            take: 1,
-            orderBy: { createdAt: "asc" },
+  let session;
+  try {
+    session = await prisma.session.findUnique({
+      where: { token: hashToken(token) },
+      include: {
+        user: {
+          include: {
+            memberships: {
+              include: { organization: true },
+              take: 1,
+              orderBy: { createdAt: "asc" },
+            },
           },
         },
       },
-    },
-  });
+    });
+  } catch (error) {
+    if (!databaseUnreachable(error)) throw error;
+    redirect(
+      "/login?error=" +
+        encodeURIComponent("Cannot reach the database. Try again in a moment.")
+    );
+  }
 
   if (!session || session.expiresAt < new Date()) {
     if (session) {
