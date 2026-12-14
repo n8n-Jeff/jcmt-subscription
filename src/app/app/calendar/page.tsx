@@ -15,7 +15,7 @@ function money(n: number) {
   });
 }
 
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
 
 export default async function CalendarPage({
   searchParams,
@@ -61,77 +61,76 @@ export default async function CalendarPage({
     .filter((c) => c.inMonth && c.counts.total > 0 && c.ymd >= today)
     .slice(0, 8);
 
+  const todayMonth = Number(today.slice(5, 7));
+  const todayYear = Number(today.slice(0, 4));
+
   return (
-    <div className="stack">
-      <div className="page-header">
+    <div className="stack cal-page">
+      <div className="page-header cal-page-header">
         <div>
           <div className="hero-mark">Calendar</div>
           <h1>Loan calendar</h1>
           <p className="muted" style={{ margin: 0 }}>
-            Open loans by maturity due date (Manila). Use Previous / Next on the
-            board to change months. Click a day to open that due list.
+            Open loans by maturity due date. Tap a day to open that due list.
           </p>
         </div>
       </div>
 
-      <div className="row">
-        <div className="card" style={{ flex: 1 }}>
-          <div className="muted">Due this month</div>
-          <h2 style={{ margin: "0.25rem 0 0" }}>{summary.dueCount} loans</h2>
+      <div className="cal-summary">
+        <div className="cal-summary-item">
+          <span className="cal-summary-label">Due this month</span>
+          <strong className="cal-summary-value">{summary.dueCount}</strong>
         </div>
-        <div className="card" style={{ flex: 1 }}>
-          <div className="muted">Due principal</div>
-          <h2 style={{ margin: "0.25rem 0 0" }}>
+        <div className="cal-summary-item">
+          <span className="cal-summary-label">Principal</span>
+          <strong className="cal-summary-value">
             ₱{money(summary.duePrincipal)}
-          </h2>
+          </strong>
         </div>
-        <div className="card" style={{ flex: 1 }}>
-          <div className="muted">Still to collect</div>
-          <h2 style={{ margin: "0.25rem 0 0" }}>
+        <div className="cal-summary-item">
+          <span className="cal-summary-label">To collect</span>
+          <strong className="cal-summary-value">
             ₱{money(summary.dueBalance)}
-          </h2>
+          </strong>
         </div>
-        <div className="card" style={{ flex: 1 }}>
-          <div className="muted">Past / over principal</div>
-          <h2 style={{ margin: "0.25rem 0 0" }}>
+        <div className="cal-summary-item">
+          <span className="cal-summary-label">Past / over</span>
+          <strong className="cal-summary-value">
             ₱{money(summary.pastPrincipal)}
-          </h2>
+          </strong>
         </div>
       </div>
 
       <div className="card cal-board">
         <div className="cal-toolbar">
-          <div className="cal-month-nav">
+          <h2 className="cal-month-title">{monthLabel}</h2>
+          <div className="cal-month-nav" role="group" aria-label="Month">
             <Link
-              className="btn"
+              className="cal-nav-btn"
               href={`/app/calendar?month=${prev.month}&year=${prev.year}`}
               aria-label="Previous month"
             >
-              ← Previous
-            </Link>
-            <h2 className="cal-month-title">{monthLabel}</h2>
-            <Link
-              className="btn btn-primary"
-              href={`/app/calendar?month=${next.month}&year=${next.year}`}
-              aria-label="Next month"
-            >
-              Next →
+              ‹
             </Link>
             <Link
-              className="btn"
-              href={`/app/calendar?month=${Number(today.slice(5, 7))}&year=${Number(today.slice(0, 4))}`}
+              className="cal-nav-btn cal-nav-today"
+              href={`/app/calendar?month=${todayMonth}&year=${todayYear}`}
             >
               Today
             </Link>
+            <Link
+              className="cal-nav-btn"
+              href={`/app/calendar?month=${next.month}&year=${next.year}`}
+              aria-label="Next month"
+            >
+              ›
+            </Link>
           </div>
-          <p className="muted" style={{ margin: 0, fontSize: "0.85rem" }}>
-            Badge = loans due that day · chip counts use live status
-          </p>
         </div>
 
         <div className="cal-weekdays">
-          {WEEKDAYS.map((d) => (
-            <div key={d} className="cal-weekday">
+          {WEEKDAYS.map((d, i) => (
+            <div key={`${d}-${i}`} className="cal-weekday">
               {d}
             </div>
           ))}
@@ -144,61 +143,47 @@ export default async function CalendarPage({
               "cal-cell",
               cell.inMonth ? "" : "is-outside",
               cell.isToday ? "is-today" : "",
-              cell.highlight ? `hl-${cell.highlight}` : "",
               hasDue ? "has-due" : "",
             ]
               .filter(Boolean)
               .join(" ");
 
+            const dots = (
+              <div className="cal-dots" aria-hidden>
+                {cell.counts.overDue > 0 ? (
+                  <span className="cal-dot over" />
+                ) : null}
+                {cell.counts.pastDue > 0 ? (
+                  <span className="cal-dot past" />
+                ) : null}
+                {cell.counts.dueToday > 0 ? (
+                  <span className="cal-dot due" />
+                ) : null}
+                {cell.counts.forDue > 0 ? (
+                  <span className="cal-dot for" />
+                ) : null}
+                {cell.counts.active > 0 ? (
+                  <span className="cal-dot active" />
+                ) : null}
+              </div>
+            );
+
             const inner = (
               <>
-                <div className="cal-cell-top">
-                  <span className="cal-day-num">{cell.day}</span>
-                  {hasDue ? (
-                    <span className="cal-badge">{cell.counts.total}</span>
-                  ) : null}
-                </div>
+                <span className="cal-day-num">{cell.day}</span>
                 {hasDue ? (
-                  <div className="cal-cell-body">
-                    <div className="cal-amount">
-                      ₱
+                  <>
+                    {dots}
+                    <span className="cal-cell-meta">
+                      {cell.counts.total} · ₱
                       {cell.counts.principal.toLocaleString("en-PH", {
                         maximumFractionDigits: 0,
                       })}
-                    </div>
-                    <div className="cal-clients muted">
-                      {cell.counts.clientIds} client
-                      {cell.counts.clientIds === 1 ? "" : "s"}
-                    </div>
-                    <div className="cal-chips">
-                      {cell.counts.overDue > 0 ? (
-                        <span className="cal-chip over">
-                          OD {cell.counts.overDue}
-                        </span>
-                      ) : null}
-                      {cell.counts.pastDue > 0 ? (
-                        <span className="cal-chip past">
-                          PD {cell.counts.pastDue}
-                        </span>
-                      ) : null}
-                      {cell.counts.dueToday > 0 ? (
-                        <span className="cal-chip today">
-                          DT {cell.counts.dueToday}
-                        </span>
-                      ) : null}
-                      {cell.counts.forDue > 0 ? (
-                        <span className="cal-chip for">
-                          FD {cell.counts.forDue}
-                        </span>
-                      ) : null}
-                      {cell.counts.active > 0 ? (
-                        <span className="cal-chip active">
-                          A {cell.counts.active}
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
-                ) : null}
+                    </span>
+                  </>
+                ) : (
+                  dots
+                )}
               </>
             );
 
@@ -217,7 +202,7 @@ export default async function CalendarPage({
                 className={className}
                 title={
                   hasDue
-                    ? `${cell.counts.total} loan(s) / ${cell.counts.clientIds} client(s) due ${cell.ymd}`
+                    ? `${cell.counts.total} loan(s) · ${cell.counts.clientIds} client(s) due ${cell.ymd}`
                     : `No open dues on ${cell.ymd}`
                 }
               >
@@ -226,49 +211,56 @@ export default async function CalendarPage({
             );
           })}
         </div>
+
+        <div className="cal-legend">
+          <span>
+            <i className="cal-dot over" /> Overdue
+          </span>
+          <span>
+            <i className="cal-dot past" /> Past due
+          </span>
+          <span>
+            <i className="cal-dot due" /> Due today
+          </span>
+          <span>
+            <i className="cal-dot for" /> For due
+          </span>
+          <span>
+            <i className="cal-dot active" /> Active
+          </span>
+        </div>
       </div>
 
-      <div className="card">
-        <h2>Upcoming dues (this month)</h2>
+      <div className="card cal-upcoming">
+        <h2>Upcoming in {monthLabel}</h2>
         {upcoming.length === 0 ? (
           <p className="muted" style={{ margin: 0 }}>
-            No upcoming open due dates left in {monthLabel}.
+            No upcoming open due dates left this month.
           </p>
         ) : (
-          <div className="table-wrap">
-            <table className="data">
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Loans</th>
-                  <th>Clients</th>
-                  <th className="money">Principal</th>
-                  <th className="money">Balance</th>
-                </tr>
-              </thead>
-              <tbody>
-                {upcoming.map((c) => (
-                  <tr key={c.ymd}>
-                    <td>
-                      <Link
-                        href={`/app/loans?due=${c.ymd}`}
-                        style={{
-                          color: "var(--primary-teal)",
-                          fontWeight: 650,
-                        }}
-                      >
-                        {c.ymd}
-                      </Link>
-                    </td>
-                    <td>{c.counts.total}</td>
-                    <td>{c.counts.clientIds}</td>
-                    <td className="money">₱{money(c.counts.principal)}</td>
-                    <td className="money">₱{money(c.counts.balance)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ul className="cal-upcoming-list">
+            {upcoming.map((c) => (
+              <li key={c.ymd}>
+                <Link href={`/app/loans?due=${c.ymd}`} className="cal-upcoming-row">
+                  <time dateTime={c.ymd} className="cal-upcoming-date">
+                    {new Date(`${c.ymd}T12:00:00`).toLocaleDateString("en-PH", {
+                      weekday: "short",
+                      month: "short",
+                      day: "numeric",
+                    })}
+                  </time>
+                  <span className="cal-upcoming-count">
+                    {c.counts.total} loan{c.counts.total === 1 ? "" : "s"} ·{" "}
+                    {c.counts.clientIds} client
+                    {c.counts.clientIds === 1 ? "" : "s"}
+                  </span>
+                  <span className="cal-upcoming-money">
+                    ₱{money(c.counts.balance)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
     </div>
