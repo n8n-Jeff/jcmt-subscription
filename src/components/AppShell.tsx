@@ -136,6 +136,34 @@ function IconCharts() {
   );
 }
 
+function IconCalendar() {
+  return (
+    <svg className="app-nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <rect
+        x="4"
+        y="5"
+        width="16"
+        height="15"
+        rx="2"
+        stroke="currentColor"
+        strokeWidth="1.8"
+      />
+      <path
+        d="M8 3.5v3M16 3.5v3M4 9.5h16"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <path
+        d="M8 13h.01M12 13h.01M16 13h.01M8 17h.01M12 17h.01"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 function IconBilling() {
   return (
     <svg className="app-nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden>
@@ -284,6 +312,7 @@ export function AppShell({
     },
     { href: "/app/clients", label: "Clients", icon: <IconUsers /> },
     { href: "/app/loans", label: "Loans", icon: <IconLoans /> },
+    { href: "/app/calendar", label: "Calendar", icon: <IconCalendar /> },
     { href: "/app/collection", label: "Collection", icon: <IconCollection /> },
     { href: "/app/cash", label: "Cash", icon: <IconCash /> },
     { href: "/app/charts", label: "KPIs", icon: <IconCharts /> },

@@ -1,7 +1,12 @@
 import Link from "next/link";
 import { requireOrgUser, isReadOnly } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { computeLoanFigures, manilaTodayYmd, statusCssKey } from "@/domain/lending";
+import {
+  computeLoanFigures,
+  manilaTodayYmd,
+  statusCssKey,
+  toYmd,
+} from "@/domain/lending";
 import { createLoanAction } from "./actions";
 
 function money(n: number) {
@@ -38,12 +43,14 @@ const STATUS_FILTERS = [
 export default async function LoansPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; due?: string }>;
 }) {
   const user = await requireOrgUser();
   const params = await searchParams;
   const readOnly = isReadOnly(user);
   const today = manilaTodayYmd();
+  const dueFilter =
+    params.due && /^\d{4}-\d{2}-\d{2}$/.test(params.due) ? params.due : null;
   const statusId =
     STATUS_FILTERS.find((f) => f.id === params.status)?.id ?? "ALL";
   const statusFilter =
@@ -76,14 +83,23 @@ export default async function LoansPage({
     return { loan, live };
   });
 
+  const scopedRows = dueFilter
+    ? liveRows.filter(
+        (r) =>
+          toYmd(r.loan.dueDate) === dueFilter &&
+          r.live.status !== "FULLY PAID" &&
+          r.live.status !== "CANCELLED"
+      )
+    : liveRows;
+
   const counts = Object.fromEntries(
     STATUS_FILTERS.map((f) => [
       f.id,
-      liveRows.filter((r) => f.match(r.live.status)).length,
+      scopedRows.filter((r) => f.match(r.live.status)).length,
     ])
   ) as Record<string, number>;
 
-  const visible = liveRows.filter((r) => statusFilter.match(r.live.status));
+  const visible = scopedRows.filter((r) => statusFilter.match(r.live.status));
 
   return (
     <div className="stack">
@@ -93,15 +109,26 @@ export default async function LoansPage({
           <h1>Loan book</h1>
           <p className="muted" style={{ margin: 0 }}>
             Live status vs Manila today ({today}). Open a JCMT No for the ledger.
+            {dueFilter ? (
+              <>
+                {" "}
+                Filtered to due <strong>{dueFilter}</strong>.
+              </>
+            ) : null}
           </p>
         </div>
-        {!readOnly ? (
-          <div className="actions">
+        <div className="actions">
+          {dueFilter ? (
+            <Link className="btn" href="/app/calendar">
+              Back to calendar
+            </Link>
+          ) : null}
+          {!readOnly ? (
             <a className="btn btn-primary" href="#add-loan">
               Add loan
             </a>
-          </div>
-        ) : null}
+          ) : null}
+        </div>
       </div>
 
       {!readOnly ? (
@@ -172,15 +199,21 @@ export default async function LoansPage({
       ) : null}
 
       <div className="status-filter-row" role="navigation" aria-label="Filter loans">
-        {STATUS_FILTERS.map((f) => (
-          <Link
-            key={f.id}
-            href={f.id === "ALL" ? "/app/loans" : `/app/loans?status=${f.id}`}
-            className={`status-chip${statusId === f.id ? " is-active" : ""}`}
-          >
-            {f.label} ({counts[f.id] ?? 0})
-          </Link>
-        ))}
+        {STATUS_FILTERS.map((f) => {
+          const qs = new URLSearchParams();
+          if (f.id !== "ALL") qs.set("status", f.id);
+          if (dueFilter) qs.set("due", dueFilter);
+          const href = qs.toString() ? `/app/loans?${qs}` : "/app/loans";
+          return (
+            <Link
+              key={f.id}
+              href={href}
+              className={`status-chip${statusId === f.id ? " is-active" : ""}`}
+            >
+              {f.label} ({counts[f.id] ?? 0})
+            </Link>
+          );
+        })}
       </div>
 
       <div className="card table-wrap">
