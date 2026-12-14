@@ -12,11 +12,18 @@ function roleLabel(user: SessionUser): string {
 
 const COLLAPSE_KEY = "jcmt-sidebar-collapsed";
 
+type NavChild = {
+  href: string;
+  label: string;
+  match?: (pathname: string) => boolean;
+};
+
 type NavItem = {
   href: string;
   label: string;
   icon: ReactNode;
   match?: (pathname: string) => boolean;
+  children?: NavChild[];
 };
 
 function IconHome() {
@@ -261,7 +268,11 @@ function IconMenu() {
   );
 }
 
-function isActive(pathname: string, href: string, match?: NavItem["match"]) {
+function isActive(
+  pathname: string,
+  href: string,
+  match?: (pathname: string) => boolean
+) {
   if (match) return match(pathname);
   if (href === "/app") return pathname === "/app";
   if (href === "/admin") return pathname.startsWith("/admin");
@@ -280,6 +291,7 @@ export function AppShell({
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [ready, setReady] = useState(false);
+  const [collectionOpen, setCollectionOpen] = useState(true);
 
   useEffect(() => {
     try {
@@ -313,7 +325,27 @@ export function AppShell({
     { href: "/app/clients", label: "Clients", icon: <IconUsers /> },
     { href: "/app/loans", label: "Loans", icon: <IconLoans /> },
     { href: "/app/calendar", label: "Calendar", icon: <IconCalendar /> },
-    { href: "/app/collection", label: "Collection", icon: <IconCollection /> },
+    {
+      href: "/app/collection",
+      label: "Collection",
+      icon: <IconCollection />,
+      match: (p) => p.startsWith("/app/collection"),
+      children: [
+        {
+          href: "/app/collection/entries",
+          label: "Daily Collection",
+        },
+        {
+          href: "/app/collection",
+          label: "Daily Collection Entry",
+          match: (p) => p === "/app/collection" || p.startsWith("/app/collection/print"),
+        },
+        {
+          href: "/app/collection/table",
+          label: "Collection Table",
+        },
+      ],
+    },
     { href: "/app/cash", label: "Cash", icon: <IconCash /> },
     { href: "/app/charts", label: "KPIs", icon: <IconCharts /> },
   ];
@@ -370,19 +402,70 @@ export function AppShell({
 
         <nav className="app-sidebar-nav">
           <div className="app-nav-group">Operations</div>
-          {ops.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`app-nav-link${
-                isActive(pathname, item.href, item.match) ? " is-active" : ""
-              }`}
-              title={item.label}
-            >
-              {item.icon}
-              <span>{item.label}</span>
-            </Link>
-          ))}
+          {ops.map((item) => {
+            const active = isActive(pathname, item.href, item.match);
+            if (item.children?.length && !collapsed) {
+              const open =
+                item.href === "/app/collection"
+                  ? collectionOpen || active
+                  : true;
+              return (
+                <div key={item.href} className="app-nav-parent-block">
+                  <button
+                    type="button"
+                    className={`app-nav-link app-nav-parent${
+                      active ? " is-active" : ""
+                    }`}
+                    title={item.label}
+                    aria-expanded={open}
+                    onClick={() => {
+                      if (item.href === "/app/collection") {
+                        setCollectionOpen((v) => !v);
+                      }
+                    }}
+                  >
+                    {item.icon}
+                    <span>{item.label}</span>
+                    <span className="app-nav-chevron" aria-hidden>
+                      {open ? "▾" : "▸"}
+                    </span>
+                  </button>
+                  {open
+                    ? item.children.map((child) => {
+                        const childActive = isActive(
+                          pathname,
+                          child.href,
+                          child.match
+                        );
+                        return (
+                          <Link
+                            key={child.href}
+                            href={child.href}
+                            className={`app-nav-link app-nav-child${
+                              childActive ? " is-active" : ""
+                            }`}
+                            title={child.label}
+                          >
+                            <span>{child.label}</span>
+                          </Link>
+                        );
+                      })
+                    : null}
+                </div>
+              );
+            }
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`app-nav-link${active ? " is-active" : ""}`}
+                title={item.label}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
 
           <div className="app-nav-group">Workspace</div>
           {workspace.map((item) => (

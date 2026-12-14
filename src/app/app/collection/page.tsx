@@ -3,6 +3,7 @@ import { requireOrgUser, isReadOnly } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getOrgBillingGate } from "@/lib/billing";
 import { manilaTodayYmd } from "@/domain/lending";
+import { CollectionSubnav } from "@/components/CollectionSubnav";
 import { CollectionSheetForm } from "./CollectionSheetForm";
 import { loadCollectionSheetRows } from "./sheet-data";
 
@@ -70,7 +71,7 @@ export default async function CollectionPage({
       <div className="page-header">
         <div>
           <div className="hero-mark">Collection</div>
-          <h1>Daily collection sheet</h1>
+          <h1>Daily Collection Entry</h1>
           <p className="muted" style={{ margin: 0 }}>
             Status buckets vs sheet date. Saves update loan totals only — no GL
             in v1.
@@ -84,6 +85,8 @@ export default async function CollectionPage({
           </div>
         ) : null}
       </div>
+
+      <CollectionSubnav pathname="/app/collection" />
 
       <div className="card">
         <form method="get" className="row">

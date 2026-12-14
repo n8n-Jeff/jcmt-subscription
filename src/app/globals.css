@@ -185,6 +185,60 @@ a:hover {
   font-weight: 650;
 }
 
+.app-nav-parent-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+button.app-nav-link {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+}
+
+.app-nav-parent {
+  position: relative;
+}
+
+.app-nav-chevron {
+  margin-left: auto;
+  font-size: 0.75rem;
+  opacity: 0.75;
+}
+
+.app-nav-child {
+  padding-left: 2.35rem;
+  font-size: 0.84rem;
+}
+
+.collection-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.collection-subnav-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.45rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid var(--line, #d7e3df);
+  background: #fff;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink, #16332c);
+}
+
+.collection-subnav-link.is-active {
+  background: rgba(15, 107, 92, 0.1);
+  border-color: rgba(15, 107, 92, 0.35);
+  color: var(--primary-teal, #0f6b5c);
+}
+
 .app-nav-icon {
   width: 1.25rem;
   height: 1.25rem;
