@@ -6,6 +6,12 @@ import { syncOrganizationBooks } from "../src/lib/books";
 const prisma = new PrismaClient();
 
 async function main() {
+  const existingUsers = await prisma.user.count();
+  if (existingUsers > 0 && process.env.SEED_FORCE !== "1") {
+    console.log("Database already has users. Seed skipped.");
+    return;
+  }
+
   const starter = await prisma.plan.upsert({
     where: { code: PlanCode.STARTER },
     update: {},

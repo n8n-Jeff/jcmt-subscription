@@ -4,7 +4,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mysql"
   url      = env("DATABASE_URL")
 }
 
@@ -149,7 +149,7 @@ model Invoice {
   kind             InvoiceKind
   status           InvoiceStatus @default(DUE)
   amountPhp        Float
-  description      String
+  description      String        @db.Text
   /// When kind is UPGRADE, the Plan.id to switch to after mark-paid.
   targetPlanId     String?
   gcashReference   String?
@@ -187,9 +187,9 @@ model Client {
   organizationId String
   areaId         String?
   name           String
-  address        String?
+  address        String?  @db.Text
   contactNumber  String?
-  notes          String?
+  notes          String?  @db.Text
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
@@ -285,7 +285,7 @@ model CashEntry {
   areaId         String?
   entryDate      DateTime
   kind           String   // IN | OUT
-  description    String
+  description    String   @db.Text
   amount         Float
   createdAt      DateTime @default(now())
 
@@ -337,7 +337,7 @@ model JournalEntry {
   id             String        @id @default(cuid())
   organizationId String
   entryDate      DateTime
-  memo           String
+  memo           String        @db.Text
   source         JournalSource
   sourceKey      String
   areaId         String?
@@ -384,7 +384,7 @@ model Bill {
   areaId         String?
   billDate       DateTime
   payee          String
-  description    String
+  description    String   @db.Text
   amount         Float
   expenseCode    String
   createdAt      DateTime @default(now())
