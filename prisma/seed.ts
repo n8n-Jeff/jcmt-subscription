@@ -5,7 +5,7 @@ import { syncOrganizationBooks } from "../src/lib/books";
 
 const prisma = new PrismaClient();
 
-async function main() {
+async function runSeed() {
   const existingUsers = await prisma.user.count();
   if (existingUsers > 0 && process.env.SEED_FORCE !== "1") {
     console.log("Database already has users. Seed skipped.");
@@ -243,11 +243,24 @@ async function main() {
   console.log("Platform owner id:", superAdmin.id);
 }
 
-main()
-  .catch((e) => {
-    console.error(e);
-    process.exit(1);
-  })
-  .finally(async () => {
+export async function seedDatabase() {
+  try {
+    await runSeed();
+  } finally {
     await prisma.$disconnect();
-  });
+  }
+}
+
+const invokedDirectly =
+  process.argv[1]?.includes("seed.ts") || process.argv[1]?.includes("seed.js");
+
+if (invokedDirectly) {
+  seedDatabase()
+    .catch((e) => {
+      console.error(e);
+      process.exit(1);
+    })
+    .finally(async () => {
+      await prisma.$disconnect();
+    });
+}

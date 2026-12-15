@@ -1,4 +1,5 @@
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
-  await import("./lib/ensure-database");
+    const { ensureDatabase } = await import("./lib/ensure-database");
+    await ensureDatabase();
 }
