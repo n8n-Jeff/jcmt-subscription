@@ -61,7 +61,7 @@ export async function getOrgBillingGate(organizationId: string, now: Date = new 
 
 export function gcashConfig() {
   const number = process.env.GCASH_NUMBER || GCASH_PLACEHOLDER_NUMBER;
-  const name = process.env.GCASH_NAME || "JCMT Subscription";
+  const name = process.env.GCASH_NAME || "Lending Subscription";
   return {
     number,
     name,

@@ -85,7 +85,7 @@ export default async function CollectionPrintPage({
       </div>
 
       <header className="print-header">
-        <div className="hero-mark">{org?.name || "JCMT Subscription"}</div>
+        <div className="hero-mark">{org?.name || "Lending Subscription"}</div>
         <h1>Daily collection sheet</h1>
         <p className="muted">
           Date <strong>{sheetDate}</strong>

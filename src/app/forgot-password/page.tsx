@@ -15,7 +15,7 @@ export default async function ForgotPasswordPage({
   return (
     <div className="login-page">
       <div className="card login-card stack">
-        <div className="hero-mark">JCMT Subscription</div>
+        <div className="hero-mark">Lending Subscription</div>
         <h1>Forgot password</h1>
         <p className="muted">
           Enter your account email. If it exists, we send a reset link (or log

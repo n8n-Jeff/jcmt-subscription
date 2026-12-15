@@ -10,7 +10,7 @@ const plusJakarta = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "JCMT Subscription",
+  title: "Lending Subscription",
   description: "Multi-tenant lending operations SaaS",
 };
 

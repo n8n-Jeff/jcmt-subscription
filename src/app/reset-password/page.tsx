@@ -16,7 +16,7 @@ export default async function ResetPasswordPage({
   return (
     <div className="login-page">
       <div className="card login-card stack">
-        <div className="hero-mark">JCMT Subscription</div>
+        <div className="hero-mark">Lending Subscription</div>
         <h1>Set a new password</h1>
         <p className="muted">Choose a new password (at least 8 characters).</p>
         {params.error ? (

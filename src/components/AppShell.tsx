@@ -426,9 +426,9 @@ export function AppShell({
       />
       <aside className="app-sidebar" aria-label="Main navigation">
         <div className="app-sidebar-brand">
-          <div className="app-sidebar-mark">JC</div>
+          <div className="app-sidebar-mark">LS</div>
           <div className="app-sidebar-titles">
-            <strong>JCMT Subscription</strong>
+            <strong>Lending Subscription</strong>
             <span>{user.organizationName ?? "Platform"}</span>
           </div>
         </div>

@@ -121,9 +121,7 @@ a:hover {
   font-size: 0.92rem;
   font-weight: 700;
   color: #fff;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
 }
 
 .app-sidebar-titles span {

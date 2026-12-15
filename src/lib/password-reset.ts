@@ -65,7 +65,7 @@ async function deliverResetLink(opts: {
       body: JSON.stringify({
         from,
         to: opts.email,
-        subject: "Reset your JCMT Subscription password",
+        subject: "Reset your Lending Subscription password",
         text: `Reset your password (expires ${opts.expiresAt.toISOString()}):\n\n${opts.resetUrl}\n\nIf you did not request this, ignore this email.`,
       }),
     });

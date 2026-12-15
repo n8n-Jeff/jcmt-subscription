@@ -15,7 +15,7 @@ export function TopNav({ user }: { user: SessionUser }) {
   return (
     <header className="topnav">
       <div className="topnav-brand">
-        <Link href="/app">JCMT Subscription</Link>
+        <Link href="/app">Lending Subscription</Link>
         {user.organizationName ? (
           <span className="topnav-org">{user.organizationName}</span>
         ) : null}

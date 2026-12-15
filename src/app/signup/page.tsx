@@ -15,7 +15,7 @@ export default async function SignupPage({
   return (
     <div className="login-page">
       <div className="card login-card stack" style={{ width: "min(520px, 100%)" }}>
-        <div className="hero-mark">JCMT Subscription</div>
+        <div className="hero-mark">Lending Subscription</div>
         <h1>Create your lending workspace</h1>
         <p className="muted">
           Self-serve pilot signup. Starts on <strong>Starter</strong> with a

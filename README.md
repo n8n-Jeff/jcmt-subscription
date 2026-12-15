@@ -1,4 +1,4 @@
-# JCMT Subscription (v1)
+# Lending Subscription (v1)
 
 Multi-tenant lending ops SaaS rebuilt from the local JCMT backup formulas, with a new UI.
 

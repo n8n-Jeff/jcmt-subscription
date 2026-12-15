@@ -17,7 +17,7 @@ export default async function LoginPage({
   return (
     <div className="login-page">
       <div className="card login-card stack">
-        <div className="hero-mark">JCMT Subscription</div>
+        <div className="hero-mark">Lending Subscription</div>
         <h1>Sign in</h1>
         <p className="muted">
           Multi-tenant lending operations for your collection teams.
