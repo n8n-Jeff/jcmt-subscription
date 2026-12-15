@@ -64,8 +64,8 @@ export default async function DailyCollectionEntriesPage({
       ...(q
         ? {
             OR: [
-              { loan: { jcmtNo: { contains: q, mode: "insensitive" } } },
-              { loan: { client: { name: { contains: q, mode: "insensitive" } } } },
+              { loan: { jcmtNo: { contains: q } } },
+              { loan: { client: { name: { contains: q } } } },
             ],
           }
         : {}),
