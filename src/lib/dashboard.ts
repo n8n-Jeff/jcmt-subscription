@@ -1,5 +1,6 @@
 import type { Loan } from "@prisma/client";
 import { computeLoanFigures, manilaTodayYmd } from "@/domain/lending";
+import { roundPhp } from "@/lib/money";
 
 export type DashWidgetId =
   | "clients"
@@ -125,6 +126,15 @@ export function buildDashboardPayload(input: {
     if (row.areaId && areaMap.has(row.areaId)) {
       areaMap.get(row.areaId)!.collectedToday += row.amount;
     }
+  }
+
+  receivables = roundPhp(receivables);
+  overdueBalance = roundPhp(overdueBalance);
+  collectedTodayAmount = roundPhp(collectedTodayAmount);
+  for (const bucket of areaMap.values()) {
+    bucket.balance = roundPhp(bucket.balance);
+    bucket.dailyTarget = roundPhp(bucket.dailyTarget);
+    bucket.collectedToday = roundPhp(bucket.collectedToday);
   }
 
   return {

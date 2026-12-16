@@ -1,7 +1,9 @@
 import { prisma } from "@/lib/prisma";
 import {
   computeLoanFigures,
+  parseDateOnly,
   statusCssKey,
+  toYmd,
 } from "@/domain/lending";
 
 export async function loadCollectionSheetRows(
@@ -9,12 +11,13 @@ export async function loadCollectionSheetRows(
   areaId: string,
   sheetDate: string
 ) {
+  const sheetDay = parseDateOnly(sheetDate);
   const loans = await prisma.loan.findMany({
     where: { organizationId, areaId },
     include: {
       client: true,
       collections: {
-        where: { collectionDate: new Date(sheetDate) },
+        where: sheetDay ? { collectionDate: sheetDay } : { id: "__none__" },
       },
     },
     orderBy: { jcmtNo: "asc" },
@@ -47,7 +50,7 @@ export async function loadCollectionSheetRows(
         id: loan.id,
         jcmtNo: loan.jcmtNo,
         clientName: loan.client.name,
-        dueDate: loan.dueDate.toISOString().slice(0, 10),
+        dueDate: toYmd(loan.dueDate),
         totalReceivable: live.totalReceivable,
         balance: live.balance,
         dailyPayment: live.dailyPayment,

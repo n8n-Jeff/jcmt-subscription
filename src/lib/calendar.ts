@@ -3,6 +3,7 @@ import {
   toYmd,
   type LoanStatusLabel,
 } from "@/domain/lending";
+import { roundPhp } from "@/lib/money";
 
 export type CalendarLoanInput = {
   id: string;
@@ -198,6 +199,15 @@ export function buildLoanCalendar(input: {
         summary.forDuePrincipal += loan.principal;
       }
     }
+  }
+
+  summary.duePrincipal = roundPhp(summary.duePrincipal);
+  summary.dueBalance = roundPhp(summary.dueBalance);
+  summary.pastPrincipal = roundPhp(summary.pastPrincipal);
+  summary.forDuePrincipal = roundPhp(summary.forDuePrincipal);
+  for (const counts of byDay.values()) {
+    counts.principal = roundPhp(counts.principal);
+    counts.balance = roundPhp(counts.balance);
   }
 
   // Sunday-first week (matches common PH calendar boards)

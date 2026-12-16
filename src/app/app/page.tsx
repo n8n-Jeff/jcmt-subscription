@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getOrgBillingGate } from "@/lib/billing";
-import { manilaTodayYmd } from "@/domain/lending";
+import { manilaTodayYmd, parseDateOnly } from "@/domain/lending";
 import { buildDashboardPayload } from "@/lib/dashboard";
 import { MovableDashboard } from "@/components/MovableDashboard";
 
@@ -51,7 +51,7 @@ export default async function AppHomePage() {
     prisma.dailyCollection.findMany({
       where: {
         organizationId: orgId,
-        collectionDate: new Date(today),
+        collectionDate: parseDateOnly(today) ?? new Date(today),
       },
       select: { areaId: true, amount: true },
     }),

@@ -1,8 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { PlanCode, UserRole } from "@prisma/client";
-import { createSession, hashPassword } from "@/lib/auth";
+import { PlanCode, Prisma, UserRole } from "@prisma/client";
+import { createSession, hashPassword, passwordLengthOk } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ensureChart } from "@/lib/books";
 
@@ -25,8 +25,21 @@ export async function signupAction(formData: FormData) {
     .toLowerCase();
   const password = String(formData.get("password") || "");
 
-  if (!orgName || !slug || !fullName || !email || password.length < 8) {
-    redirect("/signup?error=" + encodeURIComponent("Fill all fields (password 8+ chars)."));
+  if (
+    !orgName ||
+    orgName.length > 120 ||
+    !slug ||
+    !fullName ||
+    fullName.length > 120 ||
+    !email ||
+    email.length > 200 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+    !passwordLengthOk(password)
+  ) {
+    redirect(
+      "/signup?error=" +
+        encodeURIComponent("Fill all fields. Password must be 8 to 128 characters.")
+    );
   }
 
   const existingOrg = await prisma.organization.findUnique({ where: { slug } });
@@ -48,49 +61,63 @@ export async function signupAction(formData: FormData) {
   const periodEnd = new Date();
   periodEnd.setDate(periodEnd.getDate() + 14); // 14-day trial
 
-  const org = await prisma.organization.create({
-    data: {
-      name: orgName,
-      slug,
-      setupComplete: false,
-      areas: {
-        create: [{ name: "AREA 1" }, { name: "AREA 2" }],
-      },
-      collectors: {
-        create: [{ name: "Collector 1", active: true }],
-      },
-      memberships: {
-        create: {
-          role: UserRole.ADMIN,
-          user: {
-            create: {
-              email,
-              fullName,
-              passwordHash,
-              role: UserRole.ADMIN,
+  let org;
+  try {
+    org = await prisma.organization.create({
+      data: {
+        name: orgName,
+        slug,
+        setupComplete: false,
+        areas: {
+          create: [{ name: "AREA 1" }, { name: "AREA 2" }],
+        },
+        collectors: {
+          create: [{ name: "Collector 1", active: true }],
+        },
+        memberships: {
+          create: {
+            role: UserRole.ADMIN,
+            user: {
+              create: {
+                email,
+                fullName,
+                passwordHash,
+                role: UserRole.ADMIN,
+              },
             },
           },
         },
-      },
-      subscription: {
-        create: {
-          planId: plan.id,
-          status: "TRIAL",
-          currentPeriodStart: periodStart,
-          currentPeriodEnd: periodEnd,
+        subscription: {
+          create: {
+            planId: plan.id,
+            status: "TRIAL",
+            currentPeriodStart: periodStart,
+            currentPeriodEnd: periodEnd,
+          },
+        },
+        invoices: {
+          create: {
+            kind: "SETUP_FEE",
+            status: "DUE",
+            amountPhp: plan.setupFeePhp,
+            description: `${plan.name} setup fee`,
+          },
         },
       },
-      invoices: {
-        create: {
-          kind: "SETUP_FEE",
-          status: "DUE",
-          amountPhp: plan.setupFeePhp,
-          description: `${plan.name} setup fee`,
-        },
-      },
-    },
-    include: { memberships: true },
-  });
+      include: { memberships: true },
+    });
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      redirect(
+        "/signup?error=" +
+          encodeURIComponent("That workspace slug or email is already registered.")
+      );
+    }
+    throw error;
+  }
 
   await ensureChart(org.id);
   const userId = org.memberships[0]?.userId;

@@ -42,7 +42,7 @@ async function runSeed() {
 
   const superAdmin = await prisma.user.upsert({
     where: { email: "owner@jcmt-subscription.local" },
-    update: { passwordHash, isSuperAdmin: true, role: UserRole.SUPER_ADMIN },
+    update: { isSuperAdmin: true, role: UserRole.SUPER_ADMIN },
     create: {
       email: "owner@jcmt-subscription.local",
       fullName: "Platform Owner",
@@ -64,7 +64,7 @@ async function runSeed() {
 
   const tenantAdmin = await prisma.user.upsert({
     where: { email: "admin@demo-lending.local" },
-    update: { passwordHash },
+    update: {},
     create: {
       email: "admin@demo-lending.local",
       fullName: "Demo Admin",
@@ -237,8 +237,6 @@ async function runSeed() {
   await syncOrganizationBooks(org.id);
 
   console.log("Seed complete");
-  console.log("Super admin: owner@jcmt-subscription.local / admin123");
-  console.log("Tenant admin: admin@demo-lending.local / admin123");
   console.log("Collector seed:", collector.name);
   console.log("Platform owner id:", superAdmin.id);
 }

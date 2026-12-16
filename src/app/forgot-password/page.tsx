@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
+import { safeQueryText } from "@/lib/safe-query";
 import { requestPasswordResetAction } from "./actions";
 
 export default async function ForgotPasswordPage({
@@ -23,7 +24,7 @@ export default async function ForgotPasswordPage({
         </p>
         {params.error ? (
           <div className="alert alert-danger">
-            {decodeURIComponent(params.error)}
+            {safeQueryText(params.error)}
           </div>
         ) : null}
         {params.sent ? (

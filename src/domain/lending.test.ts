@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   dailyPayment,
+  dateOnlyNext,
   dueDayDiff,
   getLoanStatus,
   interestAmount,
   loanBalance,
   normalizeInterestRate,
+  parseDateOnly,
   totalReceivable,
   computeLoanFigures,
 } from "./lending";
@@ -35,6 +37,12 @@ describe("money formulas", () => {
   it("balance = receivable − payments + shortOver", () => {
     expect(loanBalance(12500, 0, 0)).toBe(12500);
     expect(loanBalance(12500, 2500, 100)).toBeCloseTo(10100);
+    expect(loanBalance(1000, 0, 25)).toBe(1025);
+  });
+
+  it("rounds interest and daily payment to centavos", () => {
+    expect(interestAmount(3333.33, 3, 0.07)).toBe(700);
+    expect(dailyPayment(10000, 2, 0.1, 500)).toBe(208.33);
   });
 });
 
@@ -61,6 +69,21 @@ describe("getLoanStatus", () => {
 
   it("prior system fully paid forces FULLY PAID", () => {
     expect(getLoanStatus(5000, -10, 0, 5000, 1)).toBe("FULLY PAID");
+  });
+
+  it("treats a fraction of a centavo as fully paid", () => {
+    expect(getLoanStatus(0.004, -10, 100, 100)).toBe("FULLY PAID");
+    expect(getLoanStatus("nope", 0, 0, 0)).toBe("");
+  });
+});
+
+describe("parseDateOnly", () => {
+  it("keeps the calendar day in UTC and rejects impossible dates", () => {
+    const date = parseDateOnly("2026-03-01");
+    expect(date?.toISOString().slice(0, 10)).toBe("2026-03-01");
+    expect(parseDateOnly("2026-02-31")).toBeNull();
+    expect(parseDateOnly("03/01/2026")).toBeNull();
+    expect(date && dateOnlyNext(date).toISOString().slice(0, 10)).toBe("2026-03-02");
   });
 });
 

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireOrgUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { toYmd } from "@/domain/lending";
+import { dateOnlyNext, parseDateOnly, toYmd } from "@/domain/lending";
 import { CollectionSubnav } from "@/components/CollectionSubnav";
 
 function money(n: number) {
@@ -40,17 +40,24 @@ export default async function DailyCollectionEntriesPage({
   const date = params.date?.trim() || "";
   const dateFrom = params.dateFrom?.trim() || "";
   const dateTo = params.dateTo?.trim() || "";
-  const areaId = params.areaId?.trim() || "";
-  const collectorId = params.collectorId?.trim() || "";
-  const q = params.q?.trim() || "";
+  const requestedArea = params.areaId?.trim() || "";
+  const requestedCollector = params.collectorId?.trim() || "";
+  const areaId = areas.some((area) => area.id === requestedArea) ? requestedArea : "";
+  const collectorId = collectors.some((collector) => collector.id === requestedCollector)
+    ? requestedCollector
+    : "";
+  const q = (params.q?.trim() || "").slice(0, 80);
+  const singleDay = parseDateOnly(date);
+  const fromDay = parseDateOnly(dateFrom);
+  const toDay = parseDateOnly(dateTo);
 
-  const dateFilter = date
-    ? { collectionDate: new Date(date) }
-    : dateFrom || dateTo
+  const dateFilter = singleDay
+    ? { collectionDate: singleDay }
+    : fromDay || toDay
       ? {
           collectionDate: {
-            ...(dateFrom ? { gte: new Date(dateFrom) } : {}),
-            ...(dateTo ? { lte: new Date(dateTo) } : {}),
+            ...(fromDay ? { gte: fromDay } : {}),
+            ...(toDay ? { lt: dateOnlyNext(toDay) } : {}),
           },
         }
       : {};

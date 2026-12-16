@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireOrgUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { manilaTodayYmd, toYmd } from "@/domain/lending";
+import { dateOnlyNext, manilaTodayYmd, parseDateOnly, toYmd } from "@/domain/lending";
 import { CollectionSubnav } from "@/components/CollectionSubnav";
 
 function money(n: number) {
@@ -49,12 +49,24 @@ export default async function CollectionTablePage({
         orderBy: { collectionDate: "desc" },
         select: { areaId: true },
       });
-  const areaId =
-    params.areaId?.trim() || latest?.areaId || areas[0]?.id || "";
+  const requestedArea = params.areaId?.trim() || "";
+  const ownedRequested = areas.some((area) => area.id === requestedArea)
+    ? requestedArea
+    : "";
+  const latestOwned =
+    latest?.areaId && areas.some((area) => area.id === latest.areaId)
+      ? latest.areaId
+      : "";
+  const areaId = ownedRequested || latestOwned || areas[0]?.id || "";
   const dateFrom = params.dateFrom?.trim() || "";
   const dateTo = params.dateTo?.trim() || "";
-  const collectorId = params.collectorId?.trim() || "";
-  const q = params.q?.trim().toLowerCase() || "";
+  const requestedCollector = params.collectorId?.trim() || "";
+  const collectorId = collectors.some((collector) => collector.id === requestedCollector)
+    ? requestedCollector
+    : "";
+  const q = params.q?.trim().toLowerCase().slice(0, 80) || "";
+  const fromDay = parseDateOnly(dateFrom);
+  const toDay = parseDateOnly(dateTo);
 
   const rows = areaId
     ? await prisma.dailyCollection.findMany({
@@ -62,11 +74,11 @@ export default async function CollectionTablePage({
           organizationId: user.organizationId,
           areaId,
           ...(collectorId ? { collectorId } : {}),
-          ...(dateFrom || dateTo
+          ...(fromDay || toDay
             ? {
                 collectionDate: {
-                  ...(dateFrom ? { gte: new Date(dateFrom) } : {}),
-                  ...(dateTo ? { lte: new Date(dateTo) } : {}),
+                  ...(fromDay ? { gte: fromDay } : {}),
+                  ...(toDay ? { lt: dateOnlyNext(toDay) } : {}),
                 },
               }
             : {}),

@@ -7,6 +7,7 @@ import {
   effectiveRole,
   hashPassword,
   isReadOnly,
+  passwordLengthOk,
   requireOrgUser,
 } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -155,10 +156,10 @@ export async function createMemberAction(formData: FormData) {
     ? (roleRaw as UserRole)
     : UserRole.EMPLOYEE;
 
-  if (!fullName || !email || password.length < 8) {
+  if (!fullName || fullName.length > 120 || !email || email.length > 200 || !passwordLengthOk(password)) {
     redirect(
       "/app/setup?error=" +
-        encodeURIComponent("Name, email, and password (8+) are required.")
+        encodeURIComponent("Name, email, and a password of 8 to 128 characters are required.")
     );
   }
 

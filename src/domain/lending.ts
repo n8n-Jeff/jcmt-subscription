@@ -1,7 +1,10 @@
 /**
  * Centralized JCMT lending formulas (ported from jcmt-backup-20261211).
  * Timezone for calendar status: Asia/Manila (date-only, no clock time).
+ * Money results are rounded to centavos (PHP).
  */
+
+import { roundPhp } from "@/lib/money";
 
 export type LoanStatusLabel =
   | ""
@@ -28,13 +31,15 @@ export function normalizeInterestRate(rate: number | string): number {
   return rate > 1 ? rate / 100 : rate;
 }
 
-/** interestAmount = principal × termMonths × rate */
+/** interestAmount = principal × termMonths × rate, in centavos */
 export function interestAmount(
   principal: number,
   termMonths: number,
   interestRate: number | string
 ): number {
-  return principal * termMonths * normalizeInterestRate(interestRate);
+  return roundPhp(
+    roundPhp(principal) * termMonths * normalizeInterestRate(interestRate)
+  );
 }
 
 /** totalReceivable = principal + interestAmount + additionalInterest */
@@ -44,10 +49,10 @@ export function totalReceivable(
   interestRate: number | string,
   additionalInterest = 0
 ): number {
-  return (
-    principal +
-    interestAmount(principal, termMonths, interestRate) +
-    additionalInterest
+  return roundPhp(
+    roundPhp(principal) +
+      interestAmount(principal, termMonths, interestRate) +
+      roundPhp(additionalInterest)
   );
 }
 
@@ -65,20 +70,19 @@ export function dailyPayment(
     additionalInterest
   );
   const days = termMonths * 30;
-  return days > 0 ? receivable / days : 0;
+  return days > 0 ? roundPhp(receivable / days) : 0;
 }
 
 /**
- * balance = totalReceivable − totalPayment + shortOver
- * (when totalPayment is 0, balance equals receivable)
+ * balance = totalReceivable − totalPayment + shortOver, in centavos.
+ * A short still counts when nothing has been collected yet.
  */
 export function loanBalance(
   receivable: number,
   totalPayment: number,
   shortOver = 0
 ): number {
-  if (totalPayment === 0) return receivable;
-  return receivable - totalPayment + shortOver;
+  return roundPhp(receivable - totalPayment + shortOver);
 }
 
 /** YYYY-MM-DD only */
@@ -90,6 +94,30 @@ export function toYmd(input: string | Date): string {
   const m = String(input.getUTCMonth() + 1).padStart(2, "0");
   const d = String(input.getUTCDate()).padStart(2, "0");
   return `${y}-${m}-${d}`;
+}
+
+/** UTC midnight for a YYYY-MM-DD calendar day. Rejects impossible dates such as Feb 31. */
+export function parseDateOnly(input: string | null | undefined): Date | null {
+  if (!input) return null;
+  const ymd = input.trim().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return null;
+  const year = Number(ymd.slice(0, 4));
+  const month = Number(ymd.slice(5, 7));
+  const day = Number(ymd.slice(8, 10));
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return date;
+}
+
+/** Exclusive end of a date-only UTC day (next midnight). */
+export function dateOnlyNext(date: Date): Date {
+  return new Date(date.getTime() + 86_400_000);
 }
 
 /**
@@ -152,7 +180,9 @@ export function getLoanStatus(
   if (balance === "" || balance === null || balance === undefined) {
     return "";
   }
-  const bal = typeof balance === "string" ? parseFloat(balance) : balance;
+  const parsed = typeof balance === "string" ? parseFloat(balance) : balance;
+  if (!Number.isFinite(parsed)) return "";
+  const bal = roundPhp(parsed);
   const prior = priorSystemFullyPaid === true || priorSystemFullyPaid === 1;
 
   if (bal === 0 && totalPayment === 0 && totalReceivable === 0) {
