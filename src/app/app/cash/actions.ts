@@ -2,10 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { parseDateOnly } from "@/domain/lending";
 import { isReadOnly, requireOrgUser } from "@/lib/auth";
 import { getOrgBillingGate } from "@/lib/billing";
 import { prisma } from "@/lib/prisma";
-import { BooksError, postCashEntry } from "@/lib/books";
+import { BooksError, isPeriodLocked, postCashEntry } from "@/lib/books";
+import { resolveAreaId } from "@/lib/tenant";
 
 export async function createCashEntryAction(formData: FormData) {
   const user = await requireOrgUser();
@@ -19,18 +21,30 @@ export async function createCashEntryAction(formData: FormData) {
   const entryDate = String(formData.get("entryDate") || "");
   const areaId = String(formData.get("areaId") || "") || null;
 
-  if (!description || !entryDate || amount <= 0 || (kind !== "IN" && kind !== "OUT")) {
+  const entryDay = parseDateOnly(entryDate);
+  if (
+    !description ||
+    !entryDay ||
+    !Number.isFinite(amount) ||
+    amount <= 0 ||
+    (kind !== "IN" && kind !== "OUT")
+  ) {
     throw new Error("INVALID");
+  }
+  const area = await resolveAreaId(user.organizationId, areaId);
+  if (!area.ok) throw new Error("AREA_NOT_FOUND");
+  if (await isPeriodLocked(user.organizationId, entryDay)) {
+    throw new Error("That month is closed.");
   }
 
   const entry = await prisma.cashEntry.create({
     data: {
       organizationId: user.organizationId,
-      areaId,
+      areaId: area.areaId,
       kind,
       description,
       amount,
-      entryDate: new Date(entryDate),
+      entryDate: entryDay,
     },
   });
 

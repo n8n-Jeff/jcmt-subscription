@@ -9,6 +9,7 @@ import {
   collectionInterest,
   collectionLines,
   incomeStatement,
+  lineTotals,
   loanReleaseLines,
   residualInterest,
   shortOverLines,
@@ -50,6 +51,19 @@ describe("Yurong collection split", () => {
 });
 
 describe("loan release", () => {
+  it("stays balanced when rounded parts disagree with the raw receivable", () => {
+    const lines = loanReleaseLines({
+      principal: 10.1,
+      interestAmount: 1.004,
+      additionalInterest: 1.004,
+      serviceCharge: 0,
+      totalReceivable: 12.108,
+    });
+    const totals = lineTotals(lines);
+    expect(totals.debit).toBe(totals.credit);
+    expect(totals.debit).toBe(12.1);
+  });
+
   it("holds term interest and counts a service charge on release day", () => {
     const lines = loanReleaseLines({ ...yurong, serviceCharge: 100 });
     expect(lines).toContainEqual({ code: ACCOUNTS.CASH, debit: 0, credit: 4900 });

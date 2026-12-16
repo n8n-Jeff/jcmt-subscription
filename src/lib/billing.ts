@@ -81,3 +81,31 @@ export function upgradeAmountPhp(
   const delta = targetSetupFeePhp - currentSetupFeePhp;
   return Math.max(delta, targetMonthlyPricePhp);
 }
+
+/**
+ * Add calendar months without overflowing the day.
+ * 31 Jan + 1 month is 28 Feb (or 29 in a leap year), not March.
+ * Uses the date's local calendar fields, same as the previous setMonth calls.
+ */
+export function addMonthsClamped(start: Date, months: number): Date {
+  const year = start.getFullYear();
+  const month = start.getMonth();
+  const day = start.getDate();
+  const hours = start.getHours();
+  const minutes = start.getMinutes();
+  const seconds = start.getSeconds();
+  const ms = start.getMilliseconds();
+  const target = new Date(year, month + months, 1, hours, minutes, seconds, ms);
+  const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  target.setDate(Math.min(day, lastDay));
+  return target;
+}
+
+const GCASH_REFERENCE = /^[A-Za-z0-9][A-Za-z0-9._-]{3,63}$/;
+
+/** Trim a GCash receipt reference. Null when it is empty or not a receipt id. */
+export function normalizeGcashReference(raw: string): string | null {
+  const value = raw.trim().replace(/\s+/g, "");
+  if (!GCASH_REFERENCE.test(value)) return null;
+  return value;
+}

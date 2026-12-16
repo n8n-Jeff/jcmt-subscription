@@ -1,4 +1,5 @@
 import { requireUser } from "@/lib/auth";
+import { safeQueryText } from "@/lib/safe-query";
 import { changePasswordAction } from "./actions";
 
 export default async function AccountPage({
@@ -25,12 +26,11 @@ export default async function AccountPage({
       <div className="card stack" style={{ maxWidth: 480 }}>
         <h2>Change password</h2>
         <p className="muted" style={{ marginTop: 0 }}>
-          Use at least 8 characters. Other sessions stay signed in until they
-          expire unless you log out everywhere later.
+          Use 8 to 128 characters. Other devices are signed out.
         </p>
         {params.error ? (
           <div className="alert alert-danger">
-            {decodeURIComponent(params.error)}
+            {safeQueryText(params.error)}
           </div>
         ) : null}
         {params.ok ? (

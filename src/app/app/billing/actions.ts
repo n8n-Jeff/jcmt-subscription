@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireOrgUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { upgradeAmountPhp } from "@/lib/billing";
+import { normalizeGcashReference, upgradeAmountPhp } from "@/lib/billing";
 
 function billingError(message: string): never {
   redirect(`/app/billing?error=${encodeURIComponent(message)}`);
@@ -13,9 +13,11 @@ function billingError(message: string): never {
 export async function submitGcashReferenceAction(formData: FormData) {
   const user = await requireOrgUser();
   const invoiceId = String(formData.get("invoiceId") || "");
-  const gcashReference = String(formData.get("gcashReference") || "").trim();
+  const gcashReference = normalizeGcashReference(
+    String(formData.get("gcashReference") || "")
+  );
   if (!invoiceId || !gcashReference) {
-    billingError("Enter a GCash reference before submitting.");
+    billingError("Enter the GCash reference from the receipt (4–64 letters or digits).");
   }
 
   const invoice = await prisma.invoice.findFirst({
@@ -26,6 +28,18 @@ export async function submitGcashReferenceAction(formData: FormData) {
   }
   if (invoice.status === "PAID" || invoice.status === "CANCELLED") {
     billingError("That invoice can no longer accept a reference.");
+  }
+
+  const duplicate = await prisma.invoice.findFirst({
+    where: {
+      id: { not: invoice.id },
+      gcashReference,
+      status: { in: ["SUBMITTED", "PAID"] },
+    },
+    select: { id: true },
+  });
+  if (duplicate) {
+    billingError("That GCash reference is already used on another invoice.");
   }
 
   await prisma.invoice.update({

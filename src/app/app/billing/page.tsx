@@ -1,4 +1,5 @@
 import { requireOrgUser } from "@/lib/auth";
+import { safeQueryText } from "@/lib/safe-query";
 import { prisma } from "@/lib/prisma";
 import {
   effectiveSubscriptionStatus,
@@ -87,11 +88,11 @@ export default async function BillingPage({
 
       {params.error ? (
         <div className="alert alert-danger">
-          {decodeURIComponent(params.error)}
+          {safeQueryText(params.error)}
         </div>
       ) : null}
       {params.ok ? (
-        <div className="alert alert-ok">{decodeURIComponent(params.ok)}</div>
+        <div className="alert alert-ok">{safeQueryText(params.ok)}</div>
       ) : null}
 
       {openPay ? (

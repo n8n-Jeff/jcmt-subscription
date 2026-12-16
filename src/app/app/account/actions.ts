@@ -3,7 +3,9 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import {
+  createSession,
   hashPassword,
+  passwordLengthOk,
   requireUser,
   verifyPassword,
 } from "@/lib/auth";
@@ -14,10 +16,10 @@ export async function changePasswordAction(formData: FormData) {
   const newPassword = String(formData.get("newPassword") || "");
   const confirmPassword = String(formData.get("confirmPassword") || "");
 
-  if (newPassword.length < 8) {
+  if (!passwordLengthOk(newPassword)) {
     redirect(
       "/app/account?error=" +
-        encodeURIComponent("New password must be at least 8 characters.")
+        encodeURIComponent("New password must be 8 to 128 characters.")
     );
   }
   if (newPassword !== confirmPassword) {
@@ -35,10 +37,18 @@ export async function changePasswordAction(formData: FormData) {
   }
 
   const passwordHash = await hashPassword(newPassword);
-  await prisma.user.update({
-    where: { id: user.id },
-    data: { passwordHash },
-  });
+  await prisma.$transaction([
+    prisma.user.update({
+      where: { id: user.id },
+      data: { passwordHash },
+    }),
+    prisma.session.deleteMany({ where: { userId: user.id } }),
+    prisma.passwordResetToken.updateMany({
+      where: { userId: user.id, usedAt: null },
+      data: { usedAt: new Date() },
+    }),
+  ]);
+  await createSession(user.id);
 
   redirect("/app/account?ok=1");
 }
