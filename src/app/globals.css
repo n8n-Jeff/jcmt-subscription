@@ -81,6 +81,7 @@ a:hover {
   display: flex;
   flex-direction: column;
   z-index: 40;
+  overflow: hidden;
   transition: width 0.2s ease;
 }
 
@@ -138,7 +139,10 @@ a:hover {
 
 .app-sidebar-nav {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   padding: 1rem 0.7rem;
   display: flex;
   flex-direction: column;
@@ -1382,5 +1386,120 @@ a.cal-cell:hover {
     width: 100% !important;
     min-height: 44px;
     font-size: 1rem;
+  }
+}
+
+/* ─── Policies ──────────────────────────────────────────── */
+
+.policies-toolbar {
+  display: flex;
+  gap: 0.85rem;
+  align-items: end;
+  flex-wrap: wrap;
+}
+
+.policies-archived-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-weight: 600;
+  min-height: 44px;
+}
+
+.policies-composer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.policies-lang-row,
+.policies-mic-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  margin: 0.85rem 0;
+}
+
+.policies-mic {
+  width: 64px;
+  height: 64px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--primary-teal);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(8, 127, 114, 0.28);
+}
+
+.policies-mic.is-listening {
+  background: #c2413a;
+  box-shadow: 0 0 0 8px rgba(194, 65, 58, 0.16);
+}
+
+.policies-drafts,
+.policies-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin-top: 1rem;
+}
+
+.policies-draft,
+.policies-item {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 0.95rem 1rem;
+  background: var(--soft-bg);
+}
+
+.policies-item.is-archived {
+  opacity: 0.72;
+}
+
+.policies-item-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: flex-start;
+}
+
+.policies-item h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+}
+
+.policies-item p {
+  margin: 0 0 0.55rem;
+  line-height: 1.5;
+}
+
+.policies-meta {
+  font-size: 0.8rem;
+}
+
+.policies-composer textarea,
+.policies-draft textarea,
+.policies-item textarea {
+  width: 100%;
+  min-height: 96px;
+  resize: vertical;
+}
+
+@media (max-width: 720px) {
+  .policies-page .page-header .actions,
+  .policies-page .btn-primary {
+    width: 100%;
+  }
+
+  .policies-mic {
+    width: 72px;
+    height: 72px;
   }
 }

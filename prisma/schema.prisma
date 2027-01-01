@@ -66,6 +66,7 @@ model Organization {
   accountingPeriods AccountingPeriod[]
   bills         Bill[]
   billPayments  BillPayment[]
+  policies      Policy[]
 }
 
 model User {
@@ -81,6 +82,7 @@ model User {
   memberships       Membership[]
   sessions          Session[]
   passwordResetTokens PasswordResetToken[]
+  policies          Policy[]
 }
 
 model PasswordResetToken {
@@ -408,4 +410,35 @@ model BillPayment {
   bill         Bill         @relation(fields: [billId], references: [id], onDelete: Cascade)
 
   @@index([billId])
+}
+
+enum PolicyCategory {
+  LOANS_APPROVAL
+  COLLECTIONS
+  INTEREST_PENALTIES
+  PAYMENTS
+  STAFF_COLLECTORS
+  CLIENTS
+  OTHER
+}
+
+/// Workspace company policy. Archive is a soft delete (`archivedAt`).
+model Policy {
+  id             String         @id @default(cuid())
+  organizationId String
+  title          String
+  body           String         @db.Text
+  category       PolicyCategory @default(OTHER)
+  effectiveDate  DateTime
+  authorUserId   String
+  authorName     String
+  archivedAt     DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  author       User         @relation(fields: [authorUserId], references: [id])
+
+  @@index([organizationId, archivedAt])
+  @@index([organizationId, category])
 }
