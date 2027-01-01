@@ -224,6 +224,26 @@ function IconSetup() {
   );
 }
 
+function IconPolicies() {
+  return (
+    <svg className="app-nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M7 4.5h7.5L19 9v10.5a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-14a1 1 0 0 1 1-1Z"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M14.5 4.5V9H19M8.5 13h7M8.5 16.5h5"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 function IconAdmin() {
   return (
     <svg className="app-nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden>
@@ -397,6 +417,7 @@ export function AppShell({
       ],
     },
     { href: "/app/charts", label: "KPIs", icon: <IconCharts /> },
+    { href: "/app/policies", label: "Policies", icon: <IconPolicies /> },
   ];
 
   const workspace: NavItem[] = [

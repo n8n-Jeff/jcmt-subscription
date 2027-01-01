@@ -32,6 +32,45 @@ function alreadyPresent(error: unknown) {
   );
 }
 
+const POLICY_TABLE_SQL = [
+  `CREATE TABLE IF NOT EXISTS \`Policy\` (
+    \`id\` VARCHAR(191) NOT NULL,
+    \`organizationId\` VARCHAR(191) NOT NULL,
+    \`title\` VARCHAR(191) NOT NULL,
+    \`body\` TEXT NOT NULL,
+    \`category\` ENUM('LOANS_APPROVAL', 'COLLECTIONS', 'INTEREST_PENALTIES', 'PAYMENTS', 'STAFF_COLLECTORS', 'CLIENTS', 'OTHER') NOT NULL DEFAULT 'OTHER',
+    \`effectiveDate\` DATETIME(3) NOT NULL,
+    \`authorUserId\` VARCHAR(191) NOT NULL,
+    \`authorName\` VARCHAR(191) NOT NULL,
+    \`archivedAt\` DATETIME(3) NULL,
+    \`createdAt\` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    \`updatedAt\` DATETIME(3) NOT NULL,
+    INDEX \`Policy_organizationId_archivedAt_idx\`(\`organizationId\`, \`archivedAt\`),
+    INDEX \`Policy_organizationId_category_idx\`(\`organizationId\`, \`category\`),
+    PRIMARY KEY (\`id\`)
+  ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
+  "ALTER TABLE `Policy` ADD CONSTRAINT `Policy_organizationId_fkey` FOREIGN KEY (`organizationId`) REFERENCES `Organization`(`id`) ON DELETE CASCADE ON UPDATE CASCADE",
+  "ALTER TABLE `Policy` ADD CONSTRAINT `Policy_authorUserId_fkey` FOREIGN KEY (`authorUserId`) REFERENCES `User`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE",
+];
+
+async function ensurePolicyTable(prisma: PrismaClient) {
+  try {
+    await prisma.policy.findFirst({ select: { id: true } });
+    return;
+  } catch (error) {
+    const code =
+      error && typeof error === "object" && "code" in error ? String(error.code) : "";
+    if (code !== "P2021") throw error;
+  }
+  for (const statement of POLICY_TABLE_SQL) {
+    try {
+      await prisma.$executeRawUnsafe(statement);
+    } catch (error) {
+      if (!alreadyPresent(error)) throw error;
+    }
+  }
+}
+
 async function tablesReady(prisma: PrismaClient) {
   try {
     await prisma.user.findFirst({ select: { id: true } });
@@ -62,6 +101,8 @@ export async function ensureDatabase() {
           if (!alreadyPresent(error)) throw error;
         }
       }
+    } else {
+      await ensurePolicyTable(prisma);
     }
     await seedDatabase();
     globalForDb.__jcmtDbReady = true;

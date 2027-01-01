@@ -10,6 +10,7 @@ Multi-tenant lending ops SaaS rebuilt from the local JCMT backup formulas, with 
 - Thin top-bar navigation (no full sidebar)
 - GCash billing with manual admin confirmation
 - Lightweight KPIs page
+- Workspace Policies with voice capture and free AI categorization
 
 **Deferred:** Accounting / GL, Bank, full sidebar, messenger/AI, liquidation suite
 
@@ -61,3 +62,5 @@ See `.env.example`:
 - `SESSION_SECRET`
 - `APP_URL` (Hostinger / reverse proxies)
 - `GCASH_NUMBER` / `GCASH_NAME`
+- `GEMINI_API_KEY` (optional, free Google AI Studio key for Policies categorization)
+- `GEMINI_MODEL` (optional, default `gemini-3.5-flash-lite`)
