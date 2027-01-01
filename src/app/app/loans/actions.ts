@@ -38,7 +38,6 @@ export async function createLoanAction(formData: FormData) {
     !Number.isFinite(serviceCharge) ||
     serviceCharge < 0 ||
     !Number.isFinite(additionalInterest) ||
-    additionalInterest < 0 ||
     !Number.isInteger(termMonths) ||
     termMonths < 1 ||
     termMonths > 60 ||
@@ -49,6 +48,9 @@ export async function createLoanAction(formData: FormData) {
     throw new Error("INVALID_LOAN");
   }
   if (serviceCharge > principal) throw new Error("SERVICE_CHARGE_EXCEEDS_PRINCIPAL");
+  if (additionalInterest < 0 && principal + principal * termMonths * rate + additionalInterest < -0.005) {
+    throw new Error("REBATE_EXCEEDS_RECEIVABLE");
+  }
   if (await isPeriodLocked(user.organizationId, loanDay)) {
     throw new Error("That month is closed. Pick an open month.");
   }

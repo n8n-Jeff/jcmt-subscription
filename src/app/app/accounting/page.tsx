@@ -1,10 +1,10 @@
 import { CHART } from "@/domain/accounting";
 import { isReadOnly, requireOrgUser } from "@/lib/auth";
-import { syncOrganizationBooks } from "@/lib/books";
+import { ensureChart } from "@/lib/books";
 import { peso } from "@/lib/money";
 import { prisma } from "@/lib/prisma";
 import { BooksSubnav } from "@/components/BooksSubnav";
-import { saveOpeningBalanceAction } from "./actions";
+import { rebuildBooksAction, saveOpeningBalanceAction } from "./actions";
 
 export default async function ChartPage({
   searchParams,
@@ -14,7 +14,9 @@ export default async function ChartPage({
   const user = await requireOrgUser();
   const readOnly = isReadOnly(user);
   const { error } = await searchParams;
-  await syncOrganizationBooks(user.organizationId);
+  // Books are posted when loans, collections, cash and bills are saved.
+  // Rebuilding every journal on each page view made this page take ~30s.
+  await ensureChart(user.organizationId);
   const accounts = await prisma.account.findMany({
     where: { organizationId: user.organizationId },
     orderBy: { code: "asc" },
@@ -33,6 +35,20 @@ export default async function ChartPage({
       </div>
       <BooksSubnav pathname="/app/accounting" />
       {error ? <p className="error">{error}</p> : null}
+
+      {!readOnly ? (
+        <div className="card">
+          <h2>Rebuild books</h2>
+          <p className="muted">
+            Loan releases, collections, cash and bills post to the books when they are saved. Use this only to rebuild those automatic entries.
+          </p>
+          <form action={rebuildBooksAction}>
+            <button className="btn" type="submit">
+              Rebuild books
+            </button>
+          </form>
+        </div>
+      ) : null}
 
       {!readOnly ? (
         <div className="card">

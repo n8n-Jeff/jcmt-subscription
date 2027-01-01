@@ -15,6 +15,8 @@ export type CalendarLoanInput = {
   totalPayment: number;
   shortOver: number;
   priorSystemFullyPaid: boolean;
+  penalty?: number;
+  transferredOut?: boolean;
   dueDate: Date | string;
   clientName: string;
 };
@@ -163,10 +165,12 @@ export function buildLoanCalendar(input: {
       totalPayment: loan.totalPayment,
       shortOver: loan.shortOver,
       priorSystemFullyPaid: loan.priorSystemFullyPaid,
+      penalty: loan.penalty,
+      transferredOut: loan.transferredOut,
       dueDate: loan.dueDate,
       referenceDate: todayYmd,
     });
-    if (live.status === "FULLY PAID" || live.status === "CANCELLED" || !live.status) {
+    if (live.status === "FULLY PAID" || live.status === "CANCELLED" || live.status === "Transferred to another account" || !live.status) {
       continue;
     }
 
@@ -187,14 +191,19 @@ export function buildLoanCalendar(input: {
     clients.add(loan.clientName);
     counts.clientIds = clients.size;
 
+    // "Past / over" covers every loan past due as of today, in any month.
+    if (
+      dueYmd < todayYmd &&
+      (live.status === "PAST DUE" || live.status === "OVER DUE")
+    ) {
+      summary.pastPrincipal += loan.principal;
+    }
+
     const [y, m] = dueYmd.split("-").map(Number);
     if (y === year && m === month) {
       summary.dueCount += 1;
       summary.duePrincipal += loan.principal;
       summary.dueBalance += live.balance;
-      if (live.status === "PAST DUE" || live.status === "OVER DUE") {
-        summary.pastPrincipal += loan.principal;
-      }
       if (live.status === "FOR DUE") {
         summary.forDuePrincipal += loan.principal;
       }

@@ -1,5 +1,4 @@
 import { requireOrgUser } from "@/lib/auth";
-import { syncOrganizationBooks } from "@/lib/books";
 import { peso, ymd } from "@/lib/money";
 import { prisma } from "@/lib/prisma";
 import { BooksSubnav } from "@/components/BooksSubnav";
@@ -13,7 +12,6 @@ export default async function LedgerPage({
   const user = await requireOrgUser();
   const params = await searchParams;
   const month = parseMonth(params.month);
-  await syncOrganizationBooks(user.organizationId);
 
   const accounts = await prisma.account.findMany({
     where: { organizationId: user.organizationId },

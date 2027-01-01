@@ -8,6 +8,8 @@ import {
   collectionInterest,
   collectionLines,
   loanReleaseLines,
+  penaltyLines,
+  transferOutLines,
   residualInterest,
   residualLines,
   roundMoney,
@@ -157,6 +159,32 @@ export async function postLoanRelease(loan: Loan) {
   });
 }
 
+/** Penalty adjustment for one loan (no entry when penalty is zero). */
+export async function postLoanPenalty(loan: Loan) {
+  await replaceJournal({
+    organizationId: loan.organizationId,
+    entryDate: loan.loanDate,
+    memo: `Penalty ${loan.jcmtNo}`,
+    source: JournalSource.LOAN_PENALTY,
+    sourceKey: `LOAN_PENALTY:${loan.id}`,
+    areaId: loan.areaId,
+    lines: penaltyLines(loan.penalty),
+  });
+}
+
+/** Loan moved to a different account: clearing account debit, receivable credit. */
+export async function postLoanTransferOut(loan: Loan) {
+  await replaceJournal({
+    organizationId: loan.organizationId,
+    entryDate: loan.transferOutDate ?? loan.dueDate,
+    memo: `Transferred to another account ${loan.jcmtNo}`,
+    source: JournalSource.LOAN_TRANSFER_OUT,
+    sourceKey: `LOAN_TRANSFER_OUT:${loan.id}`,
+    areaId: loan.areaId,
+    lines: loan.transferredOut ? transferOutLines(loan.transferOutAmount) : [],
+  });
+}
+
 async function postResidual(loan: Loan) {
   const collections = await prisma.dailyCollection.findMany({
     where: { organizationId: loan.organizationId, loanId: loan.id },
@@ -174,7 +202,9 @@ async function postResidual(loan: Loan) {
     loan.totalReceivable,
     loan.priorSystemFullyPaid
   );
-  const fullyPaid = status === "FULLY PAID";
+  // A transferred loan is closed without collecting the rest, so its
+  // unearned interest is not recognised as earned here.
+  const fullyPaid = status === "FULLY PAID" && !loan.transferredOut;
   const left = residualInterest(loan.interestAmount, earned, fullyPaid);
   await replaceJournal({
     organizationId: loan.organizationId,
@@ -274,6 +304,8 @@ export async function syncOrganizationBooks(organizationId: string) {
   for (const loan of loans) {
     try {
       await postLoanRelease(loan);
+      await postLoanPenalty(loan);
+      await postLoanTransferOut(loan);
     } catch (error) {
       if (!(error instanceof BooksError) || error.message !== "PERIOD_LOCKED") throw error;
     }

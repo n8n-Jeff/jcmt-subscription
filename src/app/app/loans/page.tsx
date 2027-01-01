@@ -43,7 +43,7 @@ const STATUS_FILTERS = [
 export default async function LoansPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; due?: string }>;
+  searchParams: Promise<{ status?: string; due?: string; page?: string }>;
 }) {
   const user = await requireOrgUser();
   const params = await searchParams;
@@ -77,6 +77,8 @@ export default async function LoansPage({
       totalPayment: loan.totalPayment,
       shortOver: loan.shortOver,
       priorSystemFullyPaid: loan.priorSystemFullyPaid,
+      penalty: loan.penalty,
+      transferredOut: loan.transferredOut,
       dueDate: loan.dueDate,
       referenceDate: today,
     });
@@ -88,7 +90,8 @@ export default async function LoansPage({
         (r) =>
           toYmd(r.loan.dueDate) === dueFilter &&
           r.live.status !== "FULLY PAID" &&
-          r.live.status !== "CANCELLED"
+          r.live.status !== "CANCELLED" &&
+          r.live.status !== "Transferred to another account"
       )
     : liveRows;
 
@@ -99,7 +102,20 @@ export default async function LoansPage({
     ])
   ) as Record<string, number>;
 
-  const visible = scopedRows.filter((r) => statusFilter.match(r.live.status));
+  const matching = scopedRows.filter((r) => statusFilter.match(r.live.status));
+  const PAGE_SIZE = 50;
+  const pageCount = Math.max(1, Math.ceil(matching.length / PAGE_SIZE));
+  const pageRaw = Number(params.page ?? "1");
+  const page = Number.isInteger(pageRaw) ? Math.min(Math.max(pageRaw, 1), pageCount) : 1;
+  const visible = matching.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const pageHref = (n: number) => {
+    const q = new URLSearchParams();
+    if (statusId !== "ALL") q.set("status", statusId);
+    if (dueFilter) q.set("due", dueFilter);
+    if (n > 1) q.set("page", String(n));
+    const qs = q.toString();
+    return qs ? `/app/loans?${qs}` : "/app/loans";
+  };
   const dueBalance = dueFilter
     ? scopedRows.reduce((sum, r) => sum + r.live.balance, 0)
     : 0;
@@ -300,6 +316,23 @@ export default async function LoansPage({
             ) : null}
           </tbody>
         </table>
+        {pageCount > 1 ? (
+          <div className="actions" style={{ marginTop: 12, alignItems: "center" }}>
+            {page > 1 ? (
+              <Link className="btn" href={pageHref(page - 1)}>
+                ← Previous
+              </Link>
+            ) : null}
+            <span className="muted">
+              Page {page} of {pageCount} · {matching.length} loans
+            </span>
+            {page < pageCount ? (
+              <Link className="btn" href={pageHref(page + 1)}>
+                Next →
+              </Link>
+            ) : null}
+          </div>
+        ) : null}
       </div>
     </div>
   );

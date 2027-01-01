@@ -187,3 +187,14 @@ export async function payBillAction(formData: FormData) {
   revalidatePath("/app/reports");
   redirect("/app/accounting/bills");
 }
+
+/** Explicit rebuild of the automatic journal entries (replaces the old per-view sync). */
+export async function rebuildBooksAction() {
+  const user = await writer();
+  const { syncOrganizationBooks } = await import("@/lib/books");
+  await syncOrganizationBooks(user.organizationId);
+  revalidatePath("/app/accounting");
+  revalidatePath("/app/accounting/ledger");
+  revalidatePath("/app/reports");
+  redirect("/app/accounting");
+}

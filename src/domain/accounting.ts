@@ -10,6 +10,7 @@ export const ACCOUNTS = {
   CASH: "1100",
   LOAN_RECEIVABLE: "1200",
   SHORT_OVER: "1300",
+  LOANS_TRANSFERRED_OUT: "1250",
   ACCOUNTS_PAYABLE: "2100",
   UNEARNED_INTEREST: "3200",
   OWNER_CAPITAL: "3100",
@@ -49,6 +50,12 @@ export type ChartAccount = {
 export const CHART: ChartAccount[] = [
   { code: ACCOUNTS.CASH, name: "Cash", type: "BANK_CASH", debitNormal: true },
   { code: ACCOUNTS.LOAN_RECEIVABLE, name: "Loan Receivable", type: "CURRENT_ASSET", debitNormal: true },
+  {
+    code: ACCOUNTS.LOANS_TRANSFERRED_OUT,
+    name: "Loans Transferred Out / Due from Other Account",
+    type: "CURRENT_ASSET",
+    debitNormal: true,
+  },
   { code: ACCOUNTS.SHORT_OVER, name: "Short/Over", type: "CURRENT_ASSET", debitNormal: true },
   { code: ACCOUNTS.ACCOUNTS_PAYABLE, name: "Accounts Payable", type: "CURRENT_LIABILITY", debitNormal: false },
   { code: ACCOUNTS.OWNER_CAPITAL, name: "Owner Capital", type: "EQUITY", debitNormal: false },
@@ -113,7 +120,9 @@ export function loanReleaseLines(input: {
   totalReceivable: number;
 }): JournalLineDraft[] {
   const service = roundMoney(Math.max(0, input.serviceCharge));
-  const additional = roundMoney(Math.max(0, input.additionalInterest));
+  // Negative additional interest is a rebate: it lowers the receivable and
+  // is debited to Additional Interest as a contra-income line.
+  const additional = roundMoney(input.additionalInterest);
   const interest = roundMoney(Math.max(0, input.interestAmount));
   const cashOut = roundMoney(roundMoney(input.principal) - service);
   if (cashOut < 0) {
@@ -130,6 +139,45 @@ export function loanReleaseLines(input: {
   if (service > 0) lines.push({ code: ACCOUNTS.SERVICE_CHARGE, debit: 0, credit: service });
   if (interest > 0) lines.push({ code: ACCOUNTS.UNEARNED_INTEREST, debit: 0, credit: interest });
   if (additional > 0) lines.push({ code: ACCOUNTS.ADDITIONAL_INTEREST, debit: 0, credit: additional });
+  if (additional < 0) lines.push({ code: ACCOUNTS.ADDITIONAL_INTEREST, debit: -additional, credit: 0 });
+  assertBalanced(lines);
+  return lines;
+}
+
+/**
+ * Penalty adjustment on a loan.
+ * Positive penalty (charged): debit Loan Receivable, credit Penalties.
+ * Negative penalty (as stored in the source ledger, a reduction): the reverse.
+ */
+export function penaltyLines(penalty: number): JournalLineDraft[] {
+  const amount = roundMoney(penalty);
+  if (amount === 0) return [];
+  const abs = Math.abs(amount);
+  const lines: JournalLineDraft[] =
+    amount > 0
+      ? [
+          { code: ACCOUNTS.LOAN_RECEIVABLE, debit: abs, credit: 0 },
+          { code: ACCOUNTS.PENALTIES, debit: 0, credit: abs },
+        ]
+      : [
+          { code: ACCOUNTS.PENALTIES, debit: abs, credit: 0 },
+          { code: ACCOUNTS.LOAN_RECEIVABLE, debit: 0, credit: abs },
+        ];
+  assertBalanced(lines);
+  return lines;
+}
+
+/**
+ * Loan moved to a different account: debit the transfer clearing account,
+ * credit Loan Receivable. No income or expense effect.
+ */
+export function transferOutLines(amount: number): JournalLineDraft[] {
+  const value = roundMoney(Math.abs(amount));
+  if (value === 0) return [];
+  const lines: JournalLineDraft[] = [
+    { code: ACCOUNTS.LOANS_TRANSFERRED_OUT, debit: value, credit: 0 },
+    { code: ACCOUNTS.LOAN_RECEIVABLE, debit: 0, credit: value },
+  ];
   assertBalanced(lines);
   return lines;
 }

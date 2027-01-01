@@ -43,6 +43,8 @@ export async function loadCollectionSheetRows(
         totalPayment: loan.totalPayment,
         shortOver: loan.shortOver,
         priorSystemFullyPaid: loan.priorSystemFullyPaid,
+        penalty: loan.penalty,
+        transferredOut: loan.transferredOut,
         dueDate: loan.dueDate,
         referenceDate: sheetDate,
       });

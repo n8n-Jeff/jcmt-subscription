@@ -71,6 +71,40 @@ async function ensurePolicyTable(prisma: PrismaClient) {
   }
 }
 
+/**
+ * Additive upgrade for databases created before the penalty / transfer-out fields.
+ * Adds missing Loan columns and journal sources only; never drops or rewrites data.
+ */
+async function ensureLoanAdjustmentColumns(prisma: PrismaClient) {
+  const columns: [string, string][] = [
+    ["penalty", "ALTER TABLE `Loan` ADD COLUMN `penalty` DOUBLE NOT NULL DEFAULT 0"],
+    ["transferredOut", "ALTER TABLE `Loan` ADD COLUMN `transferredOut` BOOLEAN NOT NULL DEFAULT false"],
+    ["transferOutAmount", "ALTER TABLE `Loan` ADD COLUMN `transferOutAmount` DOUBLE NOT NULL DEFAULT 0"],
+    ["transferOutDate", "ALTER TABLE `Loan` ADD COLUMN `transferOutDate` DATETIME(3) NULL"],
+  ];
+  const present = await prisma.$queryRawUnsafe<{ COLUMN_NAME: string }[]>(
+    "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'Loan'"
+  );
+  const have = new Set(present.map((row) => row.COLUMN_NAME));
+  for (const [name, sql] of columns) {
+    if (have.has(name)) continue;
+    try {
+      await prisma.$executeRawUnsafe(sql);
+    } catch (error) {
+      if (!alreadyPresent(error)) throw error;
+    }
+  }
+  const source = await prisma.$queryRawUnsafe<{ COLUMN_TYPE: string }[]>(
+    "SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'JournalEntry' AND COLUMN_NAME = 'source'"
+  );
+  const type = source[0]?.COLUMN_TYPE ?? "";
+  if (type && !type.includes("'LOAN_TRANSFER_OUT'")) {
+    await prisma.$executeRawUnsafe(
+      "ALTER TABLE `JournalEntry` MODIFY `source` ENUM('LOAN_RELEASE', 'COLLECTION', 'CASH', 'BILL', 'BILL_PAYMENT', 'MANUAL', 'OPENING', 'EARNED_RESIDUAL', 'LOAN_PENALTY', 'LOAN_TRANSFER_OUT') NOT NULL"
+    );
+  }
+}
+
 async function tablesReady(prisma: PrismaClient) {
   try {
     await prisma.user.findFirst({ select: { id: true } });
@@ -104,6 +138,7 @@ export async function ensureDatabase() {
     } else {
       await ensurePolicyTable(prisma);
     }
+    await ensureLoanAdjustmentColumns(prisma);
     await seedDatabase();
     globalForDb.__jcmtDbReady = true;
   } catch (error) {

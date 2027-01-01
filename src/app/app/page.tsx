@@ -44,6 +44,8 @@ export default async function AppHomePage() {
         totalPayment: true,
         shortOver: true,
         priorSystemFullyPaid: true,
+        penalty: true,
+        transferredOut: true,
         dueDate: true,
         areaId: true,
       },

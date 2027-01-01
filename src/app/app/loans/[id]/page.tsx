@@ -51,6 +51,8 @@ export default async function LoanDetailPage({
     totalPayment: loan.totalPayment,
     shortOver: loan.shortOver,
     priorSystemFullyPaid: loan.priorSystemFullyPaid,
+    penalty: loan.penalty,
+    transferredOut: loan.transferredOut,
     dueDate: loan.dueDate,
     referenceDate: today,
   });
@@ -148,6 +150,22 @@ export default async function LoanDetailPage({
               <th>Interest amount</th>
               <td className="money">₱{money(live.interestAmount)}</td>
             </tr>
+            {loan.penalty !== 0 ? (
+              <tr>
+                <th>Penalty</th>
+                <td className="money">₱{money(loan.penalty)}</td>
+                <th></th>
+                <td></td>
+              </tr>
+            ) : null}
+            {loan.transferredOut ? (
+              <tr>
+                <th>Transferred to another account</th>
+                <td className="money">₱{money(loan.transferOutAmount)}</td>
+                <th>Transfer date</th>
+                <td>{loan.transferOutDate ? loan.transferOutDate.toISOString().slice(0, 10) : "—"}</td>
+              </tr>
+            ) : null}
           </tbody>
         </table>
       </div>

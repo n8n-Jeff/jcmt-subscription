@@ -14,7 +14,8 @@ export type LoanStatusLabel =
   | "FOR DUE"
   | "ACTIVE"
   | "PAST DUE"
-  | "OVER DUE";
+  | "OVER DUE"
+  | "Transferred to another account";
 
 /** Normalize interest rate: "12%" or 12 => 0.12; 0.12 stays 0.12 */
 export function normalizeInterestRate(rate: number | string): number {
@@ -188,7 +189,8 @@ export function getLoanStatus(
   if (bal === 0 && totalPayment === 0 && totalReceivable === 0) {
     return "CANCELLED";
   }
-  if (bal === 0 || prior) {
+  // Overpaid loans (negative balance) are settled, never overdue.
+  if (bal <= 0 || prior) {
     return "FULLY PAID";
   }
   if (dueDiff === 0) {
@@ -217,6 +219,10 @@ export function computeLoanFigures(input: {
   totalPayment?: number;
   shortOver?: number;
   priorSystemFullyPaid?: boolean;
+  /** Signed penalty adjustment: positive adds to the balance, negative reduces it. */
+  penalty?: number;
+  /** Loan moved to a different account: balance becomes zero in this area. */
+  transferredOut?: boolean;
   dueDate: string | Date;
   referenceDate?: string | Date;
 }) {
@@ -240,18 +246,26 @@ export function computeLoanFigures(input: {
   );
   let totalPayment = input.totalPayment ?? 0;
   let balance = loanBalance(receivable, totalPayment, input.shortOver ?? 0);
+  if (input.penalty) {
+    balance = roundPhp(balance + roundPhp(input.penalty));
+  }
   if (input.priorSystemFullyPaid) {
     balance = 0;
     totalPayment = receivable;
   }
+  if (input.transferredOut) {
+    balance = 0;
+  }
   const diff = dueDayDiff(input.dueDate, input.referenceDate);
-  const status = getLoanStatus(
-    balance,
-    diff,
-    totalPayment,
-    receivable,
-    input.priorSystemFullyPaid ? 1 : 0
-  );
+  const status: LoanStatusLabel = input.transferredOut
+    ? "Transferred to another account"
+    : getLoanStatus(
+        balance,
+        diff,
+        totalPayment,
+        receivable,
+        input.priorSystemFullyPaid ? 1 : 0
+      );
   return {
     interestAmount: interest,
     totalReceivable: receivable,

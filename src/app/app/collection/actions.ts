@@ -121,6 +121,8 @@ export async function saveCollectionSheetAction(formData: FormData) {
       totalPayment,
       shortOver: totalShort,
       priorSystemFullyPaid: loan.priorSystemFullyPaid,
+      penalty: loan.penalty,
+      transferredOut: loan.transferredOut,
       dueDate: loan.dueDate,
       referenceDate: sheetDate,
     });

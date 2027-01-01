@@ -249,6 +249,13 @@ model Loan {
   shortOver            Float    @default(0)
   balance              Float    @default(0)
   priorSystemFullyPaid Boolean  @default(false)
+  /// Signed penalty adjustment added to the loan balance (negative reduces it).
+  penalty              Float    @default(0)
+  /// Loan moved to a different account ("Transferred to another account").
+  transferredOut       Boolean  @default(false)
+  /// Amount moved out, stored as a positive number.
+  transferOutAmount    Float    @default(0)
+  transferOutDate      DateTime?
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
 
@@ -316,6 +323,8 @@ enum JournalSource {
   MANUAL
   OPENING
   EARNED_RESIDUAL
+  LOAN_PENALTY
+  LOAN_TRANSFER_OUT
 }
 
 model Account {

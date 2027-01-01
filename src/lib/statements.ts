@@ -11,7 +11,6 @@ import {
   type StatementRow,
 } from "@/domain/accounting";
 import { manilaTodayYmd } from "@/domain/lending";
-import { syncOrganizationBooks } from "@/lib/books";
 import { prisma } from "@/lib/prisma";
 
 export function parseMonth(value: string | undefined, todayYmd = manilaTodayYmd()) {
@@ -75,7 +74,6 @@ async function rowsBetween(
 }
 
 export async function loadReports(organizationId: string, monthValue: string | undefined) {
-  await syncOrganizationBooks(organizationId);
   const month = parseMonth(monthValue);
   const [through, during, before, cashLines, locked] = await Promise.all([
     rowsBetween(organizationId, { lt: month.end }, true),

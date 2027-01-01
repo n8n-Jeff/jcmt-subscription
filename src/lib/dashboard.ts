@@ -61,7 +61,7 @@ type LoanRow = Pick<
   | "priorSystemFullyPaid"
   | "dueDate"
   | "areaId"
->;
+> & { penalty?: number; transferredOut?: boolean };
 
 export function buildDashboardPayload(input: {
   clients: number;
@@ -100,6 +100,8 @@ export function buildDashboardPayload(input: {
       totalPayment: loan.totalPayment,
       shortOver: loan.shortOver,
       priorSystemFullyPaid: loan.priorSystemFullyPaid,
+      penalty: loan.penalty,
+      transferredOut: loan.transferredOut,
       dueDate: loan.dueDate,
       referenceDate: today,
     });
