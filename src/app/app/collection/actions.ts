@@ -4,8 +4,10 @@ import { revalidatePath } from "next/cache";
 import { isReadOnly, requireOrgUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getOrgBillingGate } from "@/lib/billing";
-import { computeLoanFigures } from "@/domain/lending";
-import { BooksError, postCollection } from "@/lib/books";
+import { computeLoanFigures, parseDateOnly } from "@/domain/lending";
+import { roundPhp } from "@/lib/money";
+import { BooksError, isPeriodLocked, postCollection } from "@/lib/books";
+import { resolveAreaId } from "@/lib/tenant";
 
 export async function saveCollectionSheetAction(formData: FormData) {
   const user = await requireOrgUser();
@@ -19,11 +21,20 @@ export async function saveCollectionSheetAction(formData: FormData) {
   }
 
   const sheetDate = String(formData.get("sheetDate") || "");
-  const areaId = String(formData.get("areaId") || "");
+  const areaRaw = String(formData.get("areaId") || "");
   const collectorIdRaw = String(formData.get("collectorId") || "").trim();
   const collectorId = collectorIdRaw || null;
-  if (!sheetDate || !areaId) {
+  const sheetDay = parseDateOnly(sheetDate);
+  if (!sheetDay || !areaRaw) {
     return { ok: false as const, error: "Sheet date and area are required" };
+  }
+  const area = await resolveAreaId(user.organizationId, areaRaw);
+  if (!area.ok || !area.areaId) {
+    return { ok: false as const, error: "Area not found" };
+  }
+  const areaId = area.areaId;
+  if (await isPeriodLocked(user.organizationId, sheetDay)) {
+    return { ok: false as const, error: "That month is closed." };
   }
 
   if (collectorId) {
@@ -39,7 +50,7 @@ export async function saveCollectionSheetAction(formData: FormData) {
         organizationId_areaId_assignmentDate: {
           organizationId: user.organizationId,
           areaId,
-          assignmentDate: new Date(sheetDate),
+          assignmentDate: sheetDay,
         },
       },
       update: { collectorId },
@@ -47,7 +58,7 @@ export async function saveCollectionSheetAction(formData: FormData) {
         organizationId: user.organizationId,
         areaId,
         collectorId,
-        assignmentDate: new Date(sheetDate),
+        assignmentDate: sheetDay,
       },
     });
   }
@@ -56,9 +67,14 @@ export async function saveCollectionSheetAction(formData: FormData) {
   let saved = 0;
 
   for (const loanId of loanIds) {
-    const amount = Number(formData.get(`amount_${loanId}`) || 0);
-    const shortOver = Number(formData.get(`shortOver_${loanId}`) || 0);
-    if (!amount && !shortOver) continue;
+    const amountRaw = Number(formData.get(`amount_${loanId}`) || 0);
+    const shortRaw = Number(formData.get(`shortOver_${loanId}`) || 0);
+    if (!Number.isFinite(amountRaw) || !Number.isFinite(shortRaw) || amountRaw < 0) {
+      return { ok: false as const, error: "Collection amounts cannot be negative." };
+    }
+    const amount = roundPhp(amountRaw);
+    const shortOver = roundPhp(shortRaw);
+    if (amount === 0 && shortOver === 0) continue;
 
     const loan = await prisma.loan.findFirst({
       where: { id: loanId, organizationId: user.organizationId },
@@ -69,7 +85,7 @@ export async function saveCollectionSheetAction(formData: FormData) {
       where: {
         organizationId: user.organizationId,
         loanId,
-        collectionDate: new Date(sheetDate),
+        collectionDate: sheetDay,
       },
     });
 
@@ -84,7 +100,7 @@ export async function saveCollectionSheetAction(formData: FormData) {
             loanId,
             areaId,
             collectorId,
-            collectionDate: new Date(sheetDate),
+            collectionDate: sheetDay,
             amount,
             shortOver,
           },
@@ -95,8 +111,8 @@ export async function saveCollectionSheetAction(formData: FormData) {
       where: { loanId, organizationId: user.organizationId },
       _sum: { amount: true, shortOver: true },
     });
-    const totalPayment = sums._sum.amount ?? 0;
-    const totalShort = sums._sum.shortOver ?? 0;
+    const totalPayment = roundPhp(sums._sum.amount ?? 0);
+    const totalShort = roundPhp(sums._sum.shortOver ?? 0);
     const figs = computeLoanFigures({
       principal: loan.principal,
       termMonths: loan.termMonths,

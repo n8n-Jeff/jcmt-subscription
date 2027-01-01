@@ -29,6 +29,7 @@ export default async function ClientDetailPage({
     include: {
       area: true,
       loans: {
+        where: { organizationId: user.organizationId },
         include: { area: true },
         orderBy: { createdAt: "desc" },
       },

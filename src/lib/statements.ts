@@ -10,12 +10,14 @@ import {
   type CashMovement,
   type StatementRow,
 } from "@/domain/accounting";
+import { manilaTodayYmd } from "@/domain/lending";
 import { syncOrganizationBooks } from "@/lib/books";
 import { prisma } from "@/lib/prisma";
 
-export function parseMonth(value: string | undefined) {
-  const now = new Date();
-  const fallback = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
+export function parseMonth(value: string | undefined, todayYmd = manilaTodayYmd()) {
+  const fallback = /^\d{4}-\d{2}-\d{2}$/.test(todayYmd)
+    ? todayYmd.slice(0, 7)
+    : manilaTodayYmd().slice(0, 7);
   const raw = value && /^\d{4}-\d{2}$/.test(value) ? value : fallback;
   const [year, month] = raw.split("-").map(Number);
   const start = new Date(Date.UTC(year, month - 1, 1));

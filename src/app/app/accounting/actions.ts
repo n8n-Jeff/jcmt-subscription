@@ -5,10 +5,12 @@ import { JournalSource } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { chartByCode, expenseAccounts } from "@/domain/accounting";
+import { parseDateOnly } from "@/domain/lending";
 import { isReadOnly, requireOrgUser } from "@/lib/auth";
 import { getOrgBillingGate } from "@/lib/billing";
-import { BooksError, ensureChart, replaceJournal } from "@/lib/books";
+import { BooksError, ensureChart, isPeriodLocked, replaceJournal } from "@/lib/books";
 import { prisma } from "@/lib/prisma";
+import { resolveAreaId } from "@/lib/tenant";
 
 async function writer() {
   const user = await requireOrgUser();
@@ -43,8 +45,14 @@ export async function saveJournalAction(formData: FormData) {
   const user = await writer();
   const entryDate = String(formData.get("entryDate") || "");
   const memo = String(formData.get("memo") || "").trim();
-  const areaId = String(formData.get("areaId") || "") || null;
-  if (!entryDate || !memo) fail("/app/accounting/journal", "Date and memo are required.");
+  const areaRaw = String(formData.get("areaId") || "") || null;
+  const entryDay = parseDateOnly(entryDate);
+  if (!entryDay || !memo) fail("/app/accounting/journal", "Date and memo are required.");
+  const area = await resolveAreaId(user.organizationId, areaRaw);
+  if (!area.ok) fail("/app/accounting/journal", "Area not found.");
+  if (await isPeriodLocked(user.organizationId, entryDay)) {
+    fail("/app/accounting/journal", "That month is closed.");
+  }
 
   const lines = [];
   for (let i = 0; i < 6; i += 1) {
@@ -62,11 +70,11 @@ export async function saveJournalAction(formData: FormData) {
   try {
     await replaceJournal({
       organizationId: user.organizationId,
-      entryDate: new Date(entryDate),
+      entryDate: entryDay,
       memo,
       source: JournalSource.MANUAL,
       sourceKey: `MANUAL:${randomUUID()}`,
-      areaId,
+      areaId: area.areaId,
       lines,
     });
   } catch (error) {
@@ -92,17 +100,23 @@ export async function saveBillAction(formData: FormData) {
   const description = String(formData.get("description") || "").trim();
   const amount = Number(formData.get("amount") || 0);
   const expenseCode = String(formData.get("expenseCode") || "");
-  const areaId = String(formData.get("areaId") || "") || null;
+  const areaRaw = String(formData.get("areaId") || "") || null;
+  const billDay = parseDateOnly(billDate);
   const allowed = expenseAccounts().some((account) => account.code === expenseCode);
-  if (!billDate || !payee || !description || amount <= 0 || !allowed) {
+  if (!billDay || !payee || !description || !Number.isFinite(amount) || amount <= 0 || !allowed) {
     fail("/app/accounting/bills", "Payee, date, amount, and an expense account are required.");
+  }
+  const area = await resolveAreaId(user.organizationId, areaRaw);
+  if (!area.ok) fail("/app/accounting/bills", "Area not found.");
+  if (await isPeriodLocked(user.organizationId, billDay)) {
+    fail("/app/accounting/bills", "That month is closed.");
   }
 
   const bill = await prisma.bill.create({
     data: {
       organizationId: user.organizationId,
-      areaId,
-      billDate: new Date(billDate),
+      areaId: area.areaId,
+      billDate: billDay,
       payee,
       description,
       amount,
@@ -129,24 +143,28 @@ export async function payBillAction(formData: FormData) {
   const user = await writer();
   const billId = String(formData.get("billId") || "");
   const paidDate = String(formData.get("paidDate") || "");
+  const paidDay = parseDateOnly(paidDate);
   const amount = Number(formData.get("amount") || 0);
   const bill = await prisma.bill.findFirst({
     where: { id: billId, organizationId: user.organizationId },
     include: { payments: true },
   });
-  if (!bill || !paidDate || amount <= 0) {
+  if (!bill || !paidDay || !Number.isFinite(amount) || amount <= 0) {
     fail("/app/accounting/bills", "Choose a bill and an amount.");
   }
   const paid = bill.payments.reduce((sum, row) => sum + row.amount, 0);
   if (amount > bill.amount - paid + 0.001) {
     fail("/app/accounting/bills", "That payment is more than the bill still owes.");
   }
+  if (await isPeriodLocked(user.organizationId, paidDay)) {
+    fail("/app/accounting/bills", "That month is closed.");
+  }
 
   const payment = await prisma.billPayment.create({
     data: {
       organizationId: user.organizationId,
       billId: bill.id,
-      paidDate: new Date(paidDate),
+      paidDate: paidDay,
       amount,
     },
   });

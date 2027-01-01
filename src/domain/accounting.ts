@@ -4,6 +4,8 @@
  * and keeps every journal entry balanced.
  */
 
+import { roundPhp } from "@/lib/money";
+
 export const ACCOUNTS = {
   CASH: "1100",
   LOAN_RECEIVABLE: "1200",
@@ -74,7 +76,7 @@ export type JournalLineDraft = {
 };
 
 export function roundMoney(value: number): number {
-  return Math.round((value + Number.EPSILON) * 100) / 100;
+  return roundPhp(value);
 }
 
 export function lineTotals(lines: JournalLineDraft[]): { debit: number; credit: number } {
@@ -99,7 +101,8 @@ export function collectionInterest(
   totalReceivable: number
 ): number {
   if (amount <= 0 || interestAmount <= 0 || totalReceivable <= 0) return 0;
-  return roundMoney(amount * (interestAmount / totalReceivable));
+  const share = roundMoney(amount * (interestAmount / totalReceivable));
+  return Math.min(share, roundMoney(amount));
 }
 
 export function loanReleaseLines(input: {
@@ -112,13 +115,16 @@ export function loanReleaseLines(input: {
   const service = roundMoney(Math.max(0, input.serviceCharge));
   const additional = roundMoney(Math.max(0, input.additionalInterest));
   const interest = roundMoney(Math.max(0, input.interestAmount));
-  const cashOut = roundMoney(input.principal - service);
+  const cashOut = roundMoney(roundMoney(input.principal) - service);
   if (cashOut < 0) {
     throw new Error("SERVICE_CHARGE_EXCEEDS_PRINCIPAL");
   }
 
+  // Debit the rounded credit parts. A separately rounded receivable can be
+  // one centavo off and would make assertBalanced reject the release.
+  const receivable = roundMoney(cashOut + service + interest + additional);
   const lines: JournalLineDraft[] = [
-    { code: ACCOUNTS.LOAN_RECEIVABLE, debit: roundMoney(input.totalReceivable), credit: 0 },
+    { code: ACCOUNTS.LOAN_RECEIVABLE, debit: receivable, credit: 0 },
     { code: ACCOUNTS.CASH, debit: 0, credit: cashOut },
   ];
   if (service > 0) lines.push({ code: ACCOUNTS.SERVICE_CHARGE, debit: 0, credit: service });

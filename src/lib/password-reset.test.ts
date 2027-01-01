@@ -32,6 +32,8 @@ vi.mock("./prisma", () => ({
 
 vi.mock("./auth", () => ({
   hashPassword: vi.fn(async (p: string) => `hashed:${p}`),
+  passwordLengthOk: (password: string) =>
+    password.length >= 8 && password.length <= 128,
 }));
 
 import {
@@ -42,6 +44,7 @@ import {
 describe("requestPasswordReset", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.spyOn(console, "info").mockImplementation(() => {});
     process.env.APP_URL = "https://app.jcmt.online";
     delete process.env.RESEND_API_KEY;
   });
@@ -70,14 +73,20 @@ describe("requestPasswordReset", () => {
 describe("resetPasswordWithToken", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.transaction.mockImplementation(async (ops: unknown[]) => ops);
+    mocks.transaction.mockImplementation(async (fn: (tx: unknown) => Promise<unknown>) => {
+      return fn({
+        passwordResetToken: { updateMany: mocks.updateMany },
+        user: { update: mocks.userUpdate },
+        session: { deleteMany: mocks.sessionDeleteMany },
+      });
+    });
   });
 
   it("rejects short passwords", async () => {
     const r = await resetPasswordWithToken("abc", "short");
     expect(r).toEqual({
       ok: false,
-      error: "Password must be at least 8 characters.",
+      error: "Password must be 8 to 128 characters.",
     });
   });
 
@@ -94,8 +103,27 @@ describe("resetPasswordWithToken", () => {
       usedAt: null,
       expiresAt: new Date(Date.now() + 60_000),
     });
+    mocks.updateMany.mockResolvedValue({ count: 1 });
     const r = await resetPasswordWithToken("deadbeefcafebabe", "longenough");
     expect(r).toEqual({ ok: true });
     expect(mocks.transaction).toHaveBeenCalledOnce();
+    expect(mocks.userUpdate).toHaveBeenCalledOnce();
+    expect(mocks.sessionDeleteMany).toHaveBeenCalledOnce();
+  });
+
+  it("rejects a token that was already claimed", async () => {
+    mocks.findToken.mockResolvedValue({
+      id: "t1",
+      userId: "u1",
+      usedAt: null,
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+    mocks.updateMany.mockResolvedValue({ count: 0 });
+    const r = await resetPasswordWithToken("deadbeefcafebabe", "longenough");
+    expect(r).toEqual({
+      ok: false,
+      error: "Reset link is invalid or expired.",
+    });
+    expect(mocks.userUpdate).not.toHaveBeenCalled();
   });
 });

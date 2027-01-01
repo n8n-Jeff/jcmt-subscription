@@ -5,8 +5,9 @@ import { redirect } from "next/navigation";
 import { isReadOnly, requireOrgUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getOrgBillingGate } from "@/lib/billing";
-import { computeLoanFigures } from "@/domain/lending";
-import { BooksError, postLoanRelease } from "@/lib/books";
+import { computeLoanFigures, normalizeInterestRate, parseDateOnly } from "@/domain/lending";
+import { BooksError, isPeriodLocked, postLoanRelease } from "@/lib/books";
+import { resolveAreaId } from "@/lib/tenant";
 
 export async function createLoanAction(formData: FormData) {
   const user = await requireOrgUser();
@@ -24,20 +25,45 @@ export async function createLoanAction(formData: FormData) {
   const loanDate = String(formData.get("loanDate") || "");
   const dueDate = String(formData.get("dueDate") || "");
 
-  if (!clientId || !jcmtNo || !loanDate || !dueDate || principal <= 0 || serviceCharge < 0) {
+  const loanDay = parseDateOnly(loanDate);
+  const dueDay = parseDateOnly(dueDate);
+  const rate = normalizeInterestRate(interestRate);
+  if (
+    !clientId ||
+    !jcmtNo ||
+    !loanDay ||
+    !dueDay ||
+    !Number.isFinite(principal) ||
+    principal <= 0 ||
+    !Number.isFinite(serviceCharge) ||
+    serviceCharge < 0 ||
+    !Number.isFinite(additionalInterest) ||
+    additionalInterest < 0 ||
+    !Number.isInteger(termMonths) ||
+    termMonths < 1 ||
+    termMonths > 60 ||
+    !Number.isFinite(interestRate) ||
+    rate < 0 ||
+    rate > 1
+  ) {
     throw new Error("INVALID_LOAN");
   }
   if (serviceCharge > principal) throw new Error("SERVICE_CHARGE_EXCEEDS_PRINCIPAL");
+  if (await isPeriodLocked(user.organizationId, loanDay)) {
+    throw new Error("That month is closed. Pick an open month.");
+  }
 
   const client = await prisma.client.findFirst({
     where: { id: clientId, organizationId: user.organizationId },
   });
   if (!client) throw new Error("CLIENT_NOT_FOUND");
+  const area = await resolveAreaId(user.organizationId, client.areaId);
+  const areaId = area.ok ? area.areaId : null;
 
   const figs = computeLoanFigures({
     principal,
     termMonths,
-    interestRate,
+    interestRate: rate,
     additionalInterest,
     totalPayment: 0,
     dueDate,
@@ -48,12 +74,12 @@ export async function createLoanAction(formData: FormData) {
     data: {
       organizationId: user.organizationId,
       clientId,
-      areaId: client.areaId,
+      areaId,
       jcmtNo,
-      loanDate: new Date(loanDate),
-      dueDate: new Date(dueDate),
+      loanDate: loanDay,
+      dueDate: dueDay,
       principal,
-      interestRate,
+      interestRate: rate,
       termMonths,
       additionalInterest,
       serviceCharge,

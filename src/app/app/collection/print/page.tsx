@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireOrgUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { manilaTodayYmd } from "@/domain/lending";
+import { manilaTodayYmd, parseDateOnly, toYmd } from "@/domain/lending";
 import { loadCollectionSheetRows } from "../sheet-data";
 import { PrintButton } from "../PrintButton";
 
@@ -29,7 +29,8 @@ export default async function CollectionPrintPage({
 }) {
   const user = await requireOrgUser();
   const params = await searchParams;
-  const sheetDate = params.date || manilaTodayYmd();
+  const parsedDate = parseDateOnly(params.date?.trim() || "");
+  const sheetDate = parsedDate ? toYmd(parsedDate) : manilaTodayYmd();
   const areaId = params.areaId || "";
 
   if (!areaId) {
@@ -43,10 +44,21 @@ export default async function CollectionPrintPage({
     );
   }
 
-  const [area, collector, org, rows] = await Promise.all([
-    prisma.area.findFirst({
-      where: { id: areaId, organizationId: user.organizationId },
-    }),
+  const area = await prisma.area.findFirst({
+    where: { id: areaId, organizationId: user.organizationId },
+  });
+  if (!area) {
+    return (
+      <div className="stack print-sheet">
+        <p className="muted">That area is not in this workspace.</p>
+        <Link className="btn" href="/app/collection">
+          Back to sheet
+        </Link>
+      </div>
+    );
+  }
+
+  const [collector, org, rows] = await Promise.all([
     params.collectorId
       ? prisma.collector.findFirst({
           where: {
@@ -59,7 +71,7 @@ export default async function CollectionPrintPage({
       where: { id: user.organizationId },
       select: { name: true },
     }),
-    loadCollectionSheetRows(user.organizationId, areaId, sheetDate),
+    loadCollectionSheetRows(user.organizationId, area.id, sheetDate),
   ]);
 
   const grouped = STATUS_ORDER.map((status) => ({

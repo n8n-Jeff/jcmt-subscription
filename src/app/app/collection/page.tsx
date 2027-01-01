@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireOrgUser, isReadOnly } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getOrgBillingGate } from "@/lib/billing";
-import { manilaTodayYmd } from "@/domain/lending";
+import { manilaTodayYmd, parseDateOnly, toYmd } from "@/domain/lending";
 import { CollectionSubnav } from "@/components/CollectionSubnav";
 import { CollectionSheetForm } from "./CollectionSheetForm";
 import { loadCollectionSheetRows } from "./sheet-data";
@@ -19,8 +19,12 @@ export default async function CollectionPage({
     orderBy: { name: "asc" },
   });
 
-  const sheetDate = params.date || manilaTodayYmd();
-  const areaId = params.areaId || areas[0]?.id || "";
+  const parsedDate = parseDateOnly(params.date?.trim() || "");
+  const sheetDate = parsedDate ? toYmd(parsedDate) : manilaTodayYmd();
+  const requestedArea = params.areaId || "";
+  const areaId = areas.some((area) => area.id === requestedArea)
+    ? requestedArea
+    : areas[0]?.id || "";
   const gate = await getOrgBillingGate(user.organizationId);
   const canWrite = gate.canWrite && !isReadOnly(user);
 
@@ -47,12 +51,13 @@ export default async function CollectionPage({
       })
     : null;
 
-  const collectorId =
-    params.collectorId ||
-    assignment?.collectorId ||
-    collectors.find((c) => c.areaId === areaId)?.id ||
-    collectors[0]?.id ||
-    "";
+  const knownCollector = (id: string | null | undefined) =>
+    Boolean(id && collectors.some((collector) => collector.id === id));
+  const collectorId = knownCollector(params.collectorId)
+    ? params.collectorId!
+    : knownCollector(assignment?.collectorId)
+      ? assignment!.collectorId
+      : collectors.find((c) => c.areaId === areaId)?.id || collectors[0]?.id || "";
 
   const rows = areaId
     ? await loadCollectionSheetRows(user.organizationId, areaId, sheetDate)

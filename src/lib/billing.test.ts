@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   GCASH_PLACEHOLDER_NUMBER,
   effectiveSubscriptionStatus,
+  addMonthsClamped,
   gcashConfig,
+  normalizeGcashReference,
   subscriptionAllowsWrites,
   upgradeAmountPhp,
 } from "./billing";
@@ -55,6 +57,28 @@ describe("gcashConfig", () => {
     else delete process.env.GCASH_NUMBER;
     if (prevName !== undefined) process.env.GCASH_NAME = prevName;
     else delete process.env.GCASH_NAME;
+  });
+});
+
+describe("addMonthsClamped", () => {
+  it("clamps month-end dates instead of spilling into the following month", () => {
+    expect(addMonthsClamped(new Date(2026, 0, 31, 15, 30, 0), 1)).toEqual(
+      new Date(2026, 1, 28, 15, 30, 0)
+    );
+    expect(addMonthsClamped(new Date(2024, 0, 31, 8, 0, 0), 1)).toEqual(
+      new Date(2024, 1, 29, 8, 0, 0)
+    );
+    expect(addMonthsClamped(new Date(2026, 2, 31, 0, 0, 0), 1)).toEqual(
+      new Date(2026, 3, 30, 0, 0, 0)
+    );
+  });
+});
+
+describe("normalizeGcashReference", () => {
+  it("accepts a receipt id and rejects blanks", () => {
+    expect(normalizeGcashReference(" 1234 5678 9012 ")).toBe("123456789012");
+    expect(normalizeGcashReference("ab")).toBeNull();
+    expect(normalizeGcashReference("ref with spaces and!")).toBeNull();
   });
 });
 

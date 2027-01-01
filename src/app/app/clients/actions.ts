@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { isReadOnly, requireOrgUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getOrgBillingGate } from "@/lib/billing";
+import { resolveAreaId } from "@/lib/tenant";
 
 export async function createClientAction(formData: FormData) {
   const user = await requireOrgUser();
@@ -13,16 +14,19 @@ export async function createClientAction(formData: FormData) {
   if (!gate.canWrite) throw new Error("BILLING_LOCKED");
 
   const name = String(formData.get("name") || "").trim();
-  const areaId = String(formData.get("areaId") || "") || null;
+  const areaRaw = String(formData.get("areaId") || "") || null;
   const contactNumber = String(formData.get("contactNumber") || "").trim() || null;
   const address = String(formData.get("address") || "").trim() || null;
   if (!name) throw new Error("NAME_REQUIRED");
+
+  const area = await resolveAreaId(user.organizationId, areaRaw);
+  if (!area.ok) throw new Error("AREA_NOT_FOUND");
 
   await prisma.client.create({
     data: {
       organizationId: user.organizationId,
       name,
-      areaId,
+      areaId: area.areaId,
       contactNumber,
       address,
     },

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
+import { safeQueryText } from "@/lib/safe-query";
 import { signupAction } from "./actions";
 
 export default async function SignupPage({
@@ -24,7 +25,7 @@ export default async function SignupPage({
           tenants are write-locked.
         </p>
         {params.error ? (
-          <div className="alert alert-danger">{decodeURIComponent(params.error)}</div>
+          <div className="alert alert-danger">{safeQueryText(params.error)}</div>
         ) : null}
         <form action={signupAction} className="stack">
           <label className="field">

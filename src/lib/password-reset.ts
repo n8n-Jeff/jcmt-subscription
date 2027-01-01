@@ -93,8 +93,9 @@ export async function resetPasswordWithToken(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const token = tokenRaw.trim();
   if (!token) return { ok: false, error: "Missing reset token." };
-  if (newPassword.length < 8) {
-    return { ok: false, error: "Password must be at least 8 characters." };
+  const { hashPassword, passwordLengthOk } = await import("./auth");
+  if (!passwordLengthOk(newPassword)) {
+    return { ok: false, error: "Password must be 8 to 128 characters." };
   }
 
   const row = await prisma.passwordResetToken.findUnique({
@@ -104,20 +105,29 @@ export async function resetPasswordWithToken(
     return { ok: false, error: "Reset link is invalid or expired." };
   }
 
-  const { hashPassword } = await import("./auth");
   const passwordHash = await hashPassword(newPassword);
 
-  await prisma.$transaction([
-    prisma.user.update({
-      where: { id: row.userId },
-      data: { passwordHash },
-    }),
-    prisma.passwordResetToken.update({
-      where: { id: row.id },
-      data: { usedAt: new Date() },
-    }),
-    prisma.session.deleteMany({ where: { userId: row.userId } }),
-  ]);
+  try {
+    await prisma.$transaction(async (tx) => {
+      const claimed = await tx.passwordResetToken.updateMany({
+        where: { id: row.id, usedAt: null },
+        data: { usedAt: new Date() },
+      });
+      if (claimed.count !== 1) {
+        throw new Error("TOKEN_USED");
+      }
+      await tx.user.update({
+        where: { id: row.userId },
+        data: { passwordHash },
+      });
+      await tx.session.deleteMany({ where: { userId: row.userId } });
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message === "TOKEN_USED") {
+      return { ok: false, error: "Reset link is invalid or expired." };
+    }
+    throw error;
+  }
 
   return { ok: true };
 }

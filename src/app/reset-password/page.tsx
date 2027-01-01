@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
+import { safeQueryText } from "@/lib/safe-query";
 import { resetPasswordAction } from "./actions";
 
 export default async function ResetPasswordPage({
@@ -21,7 +22,7 @@ export default async function ResetPasswordPage({
         <p className="muted">Choose a new password (at least 8 characters).</p>
         {params.error ? (
           <div className="alert alert-danger">
-            {decodeURIComponent(params.error)}
+            {safeQueryText(params.error)}
           </div>
         ) : null}
         {params.ok ? (
